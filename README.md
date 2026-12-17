@@ -1,4 +1,4 @@
-# Fact Drop v5 — Road of Evidence
+# Fact Drop v5.5 — Elevation Challenge
 
 A self-contained classroom activity for evaluating competing claims, testing predictions, correcting misconceptions and consolidating essential facts. The car follows a procedurally rendered stunt course. Two narrators present claims, and the class chooses which one to investigate. Both routes lead to the same verified fact, but the roadways remain separate: the weaker path ends, and the car respawns on the preferred road after the evidence is explained.
 
@@ -10,14 +10,14 @@ For GitHub Pages, place `index.html` in the root of the repository's publishing 
 
 ## A round
 
-1. Narrator introduces a situation. Each narrator states a competing claim.
+1. Narrator introduces a situation. After the narration finishes, the scenario stays visible while the class considers its own explanations (10 seconds by default, adjustable via **Before claims**). Neither claim is shown or spoken during this period. Then each narrator states a competing claim.
 2. Both claims appear together. The car approaches a fork, slowing and holding at the junction if necessary. Vote as a class and click a card or press **1** for left / **2** for right. Claim placement is shuffled separately for each concept.
 3. The car follows the selected route. The narrator presents a thought experiment or evidence test, then the class gets prediction time.
 4. The predicted/observed outcome is explained. A shared conclusion states the reliable science, regardless of the selected path.
-5. Only after the outcome and shared conclusion, the road resolves. The preferred route continues; the weaker route runs out of road and the car falls for about 1.45 seconds before respawning on the preferred route. If both claims are accepted, either route continues without a fall.
+5. After the outcome and shared conclusion have finished narrating, a supported claim unlocks four elevated landing roads. Choose a route with keys 1–4 or click its card. The chosen road has its own one-time miss probability. Successful landings add elevation; missed landings fall and respawn with no gain. Weaker claims skip the elevation challenge and run out of road. Either claim qualifies when the author marks `both`. WASTED remains visible for 3.5 seconds by default (adjustable).
 6. The definition appears, then the term is revealed after the existing guessing delay. Optional alternating dialogue follows, and the term floats into its fixed rank. Only verified lesson facts enter the ranking.
 
-Both roads are deliberately neutral until the explanation is complete: no red/green answer cues or premature failure animation. There is no public score, loss of progress or repeated question after the fall. The outcome and conclusion still explicitly correct the misconception. The car has ordinary scripted stunt obstacles outside fork segments; those are not correctness signals. The game never invents evidence or changes the science based on the selected path.
+Both roads are deliberately neutral until the explanation is complete: no red/green answer cues or premature failure animation. Elevation gained is the public game score, independent of scientific correctness. There is no loss of previously gained elevation or verified facts, and no repeated question after a fall. The outcome and conclusion still explicitly correct the misconception. The car has ordinary scripted stunt obstacles outside fork segments; those are not correctness signals. The game never invents evidence or changes the science based on the selected path.
 
 ## TSV format
 
@@ -72,10 +72,13 @@ For a thought experiment, use a concrete scenario, a counterfactual or a predict
 |---|---|
 | Space | Start / pause / resume |
 | 1 / 2 | Pick left / right at a fork |
-| Right arrow | Advance one stage (cannot bypass choosing a route or the route-resolution animation) |
+| 1 / 2 / 3 / 4 | Pick an elevation road when the challenge appears |
+| Right arrow | Advance one stage (cannot bypass choosing a route, ongoing outcome/conclusion narration, or jump/fall resolution) |
 | F | Toggle fullscreen |
 | H | Hide/show the controls |
-| Restart | Clear ranks, teacher log and reshuffle |
+| Restart | Clear ranks, elevation, teacher log and reshuffle |
+| WASTED time | 2, 3.5 (default), 5, or 7 seconds of visible loss overlay |
+| Before claims | 10 seconds by default after the scenario narration; 5/15/20/30 seconds, Manual (teacher advances), or Off (original behavior). Separate from the post-test prediction time. |
 | Think time | 8 seconds by default after the test is read; 4/12/20 seconds or Manual (teacher advances) |
 | Read time / Answer delay | Original definition reading and guessing settings |
 | Float time | Time for term to move to its rank |
@@ -85,11 +88,50 @@ For a thought experiment, use a concrete scenario, a counterfactual or a predict
 | Teacher log | Private in-session record of selected narrator and author's preferred claim; open only when not projecting |
 | Load / edit TSV | Paste, import, edit or export TSV |
 
-Click a revealed term to review its definition. Click Next or Play to return to the active stage. The log is cleared when restarting or loading a lesson. It is not a grade, and it is not persisted across reloads.
+Click a revealed term to review its definition. Click Next or Play to return to the active stage. The log and elevation total are cleared when restarting or loading a lesson. It is not a grade, and it is not persisted across reloads.
 
 ## Limitations
 
 - Scripted 3D-style canvas animation, not a physics simulation; both paths look equally viable until the shared conclusion; the weaker path then terminates, followed by a scripted fall and respawn. Thought experiments are narrated, not separately animated simulations.
 - Browser speech synthesis depends on voices installed/available on the device. Online voices may send the text to the browser's speech provider. Local voices or timed silent captions work without an online AI service. Exact word synchronization depends on speech boundary events.
-- This version is designed for teacher-controlled whole-class use, not simultaneous student devices. No student accounts, scoring, or adaptive AI are included.
+- This version is designed for teacher-controlled whole-class use, not simultaneous student devices. No student accounts, multiplayer, or adaptive AI are included. Elevation is a single-class score.
 - Long captions scroll. Short statements and experiments work best on a classroom display.
+
+## v5.1 maintenance update
+
+Underscore runs are spoken as “blank” by either narrator, and the car word captions follow the normalized speech. Main captions and TSV text remain unchanged. Rear lights are enlarged and moved behind the body to reduce clipping. No schema changes.
+
+## v5.2 independent thinking update
+
+The new **Before claims** setting is saved locally. During this silent stage the car continues driving at the selected speed, the scenario remains on screen, and students can propose their own explanations before the narrators narrow the discussion to two claims. Next / Right arrow advances to claim 1 immediately; Pause freezes the timer and car. Manual waits indefinitely until the teacher advances. Off skips the stage. No changes to the TSV format. For the best open-ended discussion, write the scenario as a question without revealing the candidate answers.
+
+## v5.3 — Sound and route feedback (historical timing)
+
+- Original synthesized Web Audio effects for starting, decisions, thinking countdowns, jumps, landings, block impacts, answer reveals, fact unlocks, falls, respawns and lesson completion.
+- Quiet optional engine sound; effects are attenuated during narration. Sound settings persist locally.
+- Optional WASTED overlay appears only after the investigation and conclusion, during a fall. No points or facts are lost. Respawn follows after about 2 seconds. Motion Off still bypasses the fall.
+- Sound settings allow disabling effects, changing volume, disabling engine audio, disabling the loss overlay and previewing the unlock chime.
+- No external audio files, API keys, dependencies or TSV changes. Existing browser narrators remain unchanged. Audio requires a browser supporting Web Audio and a user interaction.
+
+## v5.4 — Luck and random driving mishaps (historical; replaced by v5.5)
+
+- The **Miss chance** control sets a probability of 0, 5, 10, 20 (default), 30, 50, 75 or 100% per defensible branch choice, sampled once after its shared conclusion. 100% is useful for testing; 0% restores v5.3 behavior. The setting persists locally.
+- A weaker claim always leads to its existing fall. A preferred claim (or either claim when the author marks `both`) may instead produce a missed landing; the valid road remains intact, but the car drifts off the side of the landing.
+- The WASTED screen distinguishes `BAD LUCK — CLAIM SUPPORTED` from `REROUTING — FOLLOW THE EVIDENCE`. The car respawns on the preferred road, and the fact is unlocked normally. No score or knowledge is lost. The overlay and sound toggles remain independent.
+- Random misses are limited to branch resolutions, not conventional fact rows or ordinary jumps. Car speed Off skips the driving animation. The teacher log records the scientific choice separately from the driving outcome. No TSV changes, multiplayer, or new voice engine.
+
+## v5.5 — Elevation challenge
+
+The old automatic **Miss chance** roll is replaced by a choice of four actual elevated roadways. The elevation challenge occurs only after the evidence and synthesis have finished reading, and before the definition/term review.
+
+| Road | Elevation gain on landing | Miss probability | Success probability |
+|---|---:|---:|---:|
+| 1 — Low | +5 m | 20% | 80% |
+| 2 — Mid | +10 m | 40% | 60% |
+| 3 — High | +15 m | 60% | 40% |
+| 4 — Max | +20 m | 80% | 20% |
+
+- Choose by clicking a card or pressing 1–4. The car approaches the jump and waits for a choice. Each choice rolls once, and unused landing roads disappear when the route resolves. On a successful landing the next stretch of road is raised to the selected height. On a miss the car falls and respawns on the regular road.
+- **Total elevation gained** is cumulative successful bonus ascent, not net altitude above sea level. Ordinary descending stunts do not subtract from it. A miss and a weaker answer add zero; previous elevation is retained. Restart or loading a different lesson resets the score. The teacher log records the chosen route and gain.
+- **WASTED time** is independent of the fall animation, with 3.5 seconds visible by default, selectable 2/3.5/5/7 seconds. Turning WASTED off retains the shorter fall animation. Car speed Off skips animation and still resolves the chosen elevation attempt.
+- Both successful and failed jumps lead to the ordinary term/definition review. Correctness, driving luck, and the verified facts remain separate. No change to TSV schema or voice engine. Multiplayer is not yet implemented.

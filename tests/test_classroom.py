@@ -121,10 +121,10 @@ class ClassroomTests(BrowserCase):
         self.press("Space")
         self.assertTrue(self.page.is_visible("#paused"))
         self.page.click("#replay")
-        self.assertEqual(self.js("[playing,elapsed,read.index,phase]"), [True,0,0,"definition"])
+        self.assertEqual(self.js("[playing,elapsed,read.index,phase]"), [True, 0, 0, "definition"])
         self.press("ArrowRight")
         self.press("ArrowRight")
-        self.assertEqual(self.js("[phase,revealed.size]"), ["gap",1])
+        self.assertEqual(self.js("[phase,revealed.size]"), ["gap", 1])
 
     def test_drawing_matches_uncached_world_and_preserves_state(self):
         self.start("multi", controlled=True)

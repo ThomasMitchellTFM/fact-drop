@@ -2663,6 +2663,24 @@
         void c.offsetWidth;
         c.classList.add('enter');
       }
+      // Keep keyboard advancement and button permissions in sync.
+      function requiresChoiceOrAnimation() {
+        return [
+          'branchChoice',
+          'branchTravel',
+          'branchFall',
+          'riskChoice',
+          'riskApproach',
+          'riskJump',
+          'handoff',
+        ].includes(phase);
+      }
+      function explainingEvidence() {
+        return ['branchOutcome', 'branchSynthesis'].includes(phase);
+      }
+      function awaitingEvidence() {
+        return explainingEvidence() && read && !read.done;
+      }
       function updateControls() {
         $('paused').hidden = playing || ['ready', 'done', 'review'].includes(phase);
         $('replay').disabled = !read;
@@ -2677,17 +2695,7 @@
                 : '▶ Drive'
               : '▶ Resume';
         $('next').disabled =
-          (['branchOutcome', 'branchSynthesis'].includes(phase) && read && !read.done) ||
-          (phase === 'done' && review < 0) ||
-          [
-            'branchChoice',
-            'branchTravel',
-            'branchFall',
-            'riskChoice',
-            'riskApproach',
-            'riskJump',
-            'handoff',
-          ].includes(phase);
+          awaitingEvidence() || (phase === 'done' && review < 0) || requiresChoiceOrAnimation();
         $('next').textContent =
           {
             handoff: 'Switching players…',
@@ -3491,20 +3499,9 @@
           startFact();
           return;
         }
-        if (
-          [
-            'branchChoice',
-            'branchTravel',
-            'branchFall',
-            'riskChoice',
-            'riskApproach',
-            'riskJump',
-            'handoff',
-          ].includes(phase)
-        )
-          return;
+        if (requiresChoiceOrAnimation()) return;
         if (isBranchPhase()) {
-          if (['branchOutcome', 'branchSynthesis'].includes(phase) && read && !read.done) {
+          if (awaitingEvidence()) {
             if (!playing) toggle();
             return;
           }
@@ -4256,6 +4253,7 @@
               ),
             );
           if (a.z < 2) return;
+          if (i === trophyLevel()) a.y -= 14;
           const fs = clamp((cam.focal / a.z) * 0.78, 11, 22),
             label = i === trophyLevel() ? `🏆 FINISH · +${r.gain}m` : `${i + 1} · +${r.gain}m`;
           ctx.save();
@@ -4796,12 +4794,7 @@
           } else {
             if (!raceWinner) carZ += step;
             tickRead(dt);
-            if (
-              ['branchOutcome', 'branchSynthesis'].includes(phase) &&
-              read?.done &&
-              $('next').disabled
-            )
-              updateControls();
+            if (explainingEvidence() && read?.done && $('next').disabled) updateControls();
             if (isBranchPhase()) {
               if (phase === 'branchOpenThink') {
                 paintTimer();

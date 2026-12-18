@@ -339,6 +339,19 @@
         text-shadow: 0 1px 3px #000;
         pointer-events: none;
       }
+      #paused {
+        position: absolute;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 81;
+        background: #071526;
+        color: white;
+        font-weight: 800;
+        padding: 7px 14px;
+        border-radius: 8px;
+        pointer-events: none;
+      }
       #notice:empty {
         display: none;
       }
@@ -375,8 +388,21 @@
         height: 25px;
         border-left: 1px solid #384e64;
       }
-      #controls .tiny {
-        font-size: 12px;
+      @media (min-width: 761px) and (max-width: 1550px) {
+        #controls .sep {
+          display: none;
+        }
+        #controls button {
+          font-size: 14px;
+          padding: 7px 5px;
+        }
+        #controls select {
+          padding: 6px 1px;
+        }
+        #controls {
+          padding: 7px 5px;
+          column-gap: 5px;
+        }
       }
       #editor {
         width: min(680px, 94vw);
@@ -1194,6 +1220,7 @@
         </div>
         <div id="flyingTerm" aria-hidden="true" hidden></div>
         <div id="notice"></div>
+        <div id="paused" hidden>❚❚ Paused</div>
         <div id="handoffBanner" hidden>
           <small>SWITCHING DRIVERS</small>
           <span id="handoffText"></span>
@@ -1209,6 +1236,7 @@
       <footer id="controls">
         <button id="play" class="primary">▶ Start</button>
         <button id="next">Next fact ›</button>
+        <button id="replay" title="Repeat the current spoken line">Replay line</button>
         <button id="restart" title="Clear ranks and reshuffle">↻ Restart</button>
         <button id="modeOpen" title="Choose single-player or two teams; starts a new run">
           Game mode ⚙
@@ -1247,6 +1275,7 @@
         <div class="group">
           <label for="flightTime">Float time</label>
           <select id="flightTime">
+            <option value="0">Off</option>
             <option value="1.5">1.5 sec</option>
             <option value="2.5" selected>2.5 sec</option>
             <option value="4">4 sec</option>
@@ -1266,6 +1295,14 @@
             <option value="0.75">Slow</option>
             <option value="0.95" selected>Normal</option>
             <option value="1.15">Fast</option>
+          </select>
+        </div>
+        <div class="group">
+          <label for="graphics">Graphics</label>
+          <select id="graphics" title="Limit canvas resolution on high-density displays">
+            <option value="2">High</option>
+            <option value="1.5">Medium</option>
+            <option value="1">Low</option>
           </select>
         </div>
         <div class="group">
@@ -1622,7 +1659,7 @@
       let duration = pref('Duration', 5, [0, 3, 5, 8, 12, 16, 20, 30]),
         motion = pref('Motion', 1, [0, 0.55, 1, 1.5]),
         answerDelay = pref('AnswerDelay', 3, [0, 2, 3, 5, 8, 12, 20]),
-        flightTime = pref('FlightTime', 2.5, [1.5, 2.5, 4, 6]),
+        flightTime = pref('FlightTime', 2.5, [0, 1.5, 2.5, 4, 6]),
         voice = pref('Voice', 1, [0, 1]),
         speechRate = pref('SpeechRate', 0.95, [0.75, 0.95, 1.15]);
       for (const [id, value] of Object.entries({
@@ -1640,6 +1677,8 @@
         wastedTime = +$('wastedTime').value;
         savePref('WastedTime', wastedTime);
       };
+
+      // Scoring, balanced question pools and finish rules
       const RISK_LEVELS = [
         { gain: 5, fail: 0.2, dx: -15, color: '#55b895' },
         { gain: 10, fail: 0.4, dx: -5, color: '#5b9de1' },
@@ -1757,6 +1796,7 @@
         el.textContent = finishTarget ? `🏆 FINISH: ${finishTarget} m` : ' ';
       }
 
+      // Team identity, score display and independent driving worlds
       const THEMES = {
         blue: {
           accent: '#76caff',
@@ -1800,7 +1840,6 @@
       function paintScores() {
         paintTarget();
         const multi = mode === 'multi';
-        $('stage').classList.toggle('multiStage', multi);
         $('elevationPanel').classList.toggle('multi', multi);
         $('teamScores').hidden = !multi;
         if (!multi) return;
@@ -1839,6 +1878,7 @@
         return { z: carZ, forks, offsets: elevationOffsets, seed: obstacleSeed };
       }
       function useWorld(i, w) {
+        clearGeometry();
         player = i;
         carZ = w.z;
         forks = w.forks;
@@ -2154,29 +2194,10 @@
         if (oldZ < n * CHUNK + ROAD && carZ >= n * CHUNK + ROAD) sfx('jump');
         if (nextN > n) sfx('land');
         if (!corridor(n)) {
-          const seed = obstacleSeed + n * 173.7,
-            count = 2 + Math.floor(rnd(seed + 1) * 3);
-          for (let g = 0; g < count; g++) {
-            const r = seed + g * 23.7,
-              u = 9 + g * (33 / count) + rnd(r + 2) * Math.min(6, 25 / count),
-              z = n * CHUNK + u;
-            const cX = center(z) + 1.25 * Math.sin(z / 15),
-              blocks = 1 + Math.floor(rnd(r + 3) * 4),
-              groupX = g === 0 ? cX : center(z) + (rnd(r + 4) - 0.5) * 8.6;
-            for (let i = 0; i < blocks; i++) {
-              const k = r + i * 4.19,
-                dx = (i - (blocks - 1) / 2) * (0.87 + rnd(r + 5) * 0.22),
-                x = Math.max(center(z) - 5.4, Math.min(center(z) + 5.4, groupX + dx)),
-                zz = z + (rnd(k + 7) - 0.5) * 1.25,
-                sz = 0.55 + rnd(k + 6) * 0.42;
-              if (
-                oldZ < zz &&
-                carZ >= zz &&
-                Math.abs(x - (center(zz) + 1.25 * Math.sin(zz / 15))) < 1.4 + sz / 2
-              ) {
-                sfx('block');
-                return;
-              }
+          for (const block of obstacles(n)) {
+            if (oldZ < block.zz && carZ >= block.zz && block.hit) {
+              sfx('block');
+              return;
             }
           }
         }
@@ -2590,6 +2611,8 @@
       function resumeReading() {
         if (read && !read.done && voice) startVoice();
       }
+
+      // Shared ranking, captions and teacher controls
       function renderRanks(newIdx = -1) {
         const r = $('ranks');
         r.replaceChildren();
@@ -2641,9 +2664,11 @@
         c.classList.add('enter');
       }
       function updateControls() {
+        $('paused').hidden = playing || ['ready', 'done', 'review'].includes(phase);
+        $('replay').disabled = !read;
         $('play').disabled = phase === 'done' && !!raceWinner;
         $('play').textContent = playing
-          ? 'Ⅱ Pause'
+          ? '❚❚ Pause'
           : phase === 'ready'
             ? '▶ Start'
             : phase === 'done'
@@ -2698,6 +2723,8 @@
         $('flyingTerm').hidden = true;
         $('term').classList.remove('inFlight');
       }
+
+      // Session reset and investigation stages
       function reset() {
         riskJump = null;
         if (mode === 'multi' && !canMulti()) mode = 'single';
@@ -2915,7 +2942,7 @@
         if (nextPhase) enterBranch(nextPhase);
         else if (phase === 'branchSynthesis') resolveRoute();
       }
-      // A route stays independent until the evidence and shared conclusion have been considered.
+      // Evidence, landing attempts and respawn
       function resolveRoute() {
         stopRead();
         const f = currentFork,
@@ -2967,7 +2994,7 @@
           'Elevation challenge · claim supported',
           '',
           t >= 0
-            ? `Finish within reach! ${finishTarget - elevationGained} m to go. The trophy marks the safest winning road.`
+            ? `${finishTarget - elevationGained} m to go. The trophy marks the safest winning road.`
             : 'Higher roads give more elevation. Choose your risk.',
         );
         $('caption').classList.add('riskChoosing');
@@ -3174,6 +3201,8 @@
           }
         } else if (phase === 'branchFall' && elapsed >= fallSeconds()) completeRoute();
       }
+
+      // Vocabulary retrieval and rank reveal
       function startDelay() {
         stopRead();
         phase = 'delay';
@@ -3227,6 +3256,10 @@
       }
       function startFlight() {
         hideDialogue();
+        if (!flightTime) {
+          reveal();
+          return;
+        }
         stopRead();
         phase = 'flight';
         elapsed = 0;
@@ -3245,21 +3278,17 @@
           a = $('term').getBoundingClientRect(),
           rank = rankElement(active),
           b = rank.querySelector('.name').getBoundingClientRect(),
+          rankRight = rank.getBoundingClientRect().right,
           f = $('flyingTerm');
-        const t = Math.min(1, elapsed / flightTime),
+        const t = flightTime ? Math.min(1, elapsed / flightTime) : 1,
           k = t * t * (3 - 2 * t);
         const fs = parseFloat(getComputedStyle($('term')).fontSize),
           target = parseFloat(getComputedStyle(rank.querySelector('.name')).fontSize);
         f.style.fontSize = `${fs + (Math.max(target, 16) - fs) * k}px`;
-        f.style.maxWidth = `${Math.max(45, mix(stage.width * 0.6, rank.getBoundingClientRect().right - b.left - 4, k))}px`;
+        f.style.maxWidth = `${Math.max(45, mix(stage.width * 0.6, rankRight - b.left - 4, k))}px`;
         const x =
           (a.left + a.width / 2) * (1 - k) +
-          (b.left +
-            Math.min(
-              f.offsetWidth / 2,
-              Math.max(10, (rank.getBoundingClientRect().right - b.left) / 2),
-            )) *
-            k -
+          (b.left + Math.min(f.offsetWidth / 2, Math.max(10, (rankRight - b.left) / 2))) * k -
           stage.left;
         const y =
           (a.top + a.height / 2) * (1 - k) +
@@ -3286,6 +3315,8 @@
         elapsed = 0;
         updateControls();
       }
+
+      // Completion and team handoffs
       function finish() {
         stopRead();
         sfx('finish');
@@ -3368,6 +3399,7 @@
       }
       const HANDOFF_SECONDS = 2.35;
 
+      // Temporary review, playback and keyboard actions
       let returnPhase = 'done',
         returnElapsed = 0,
         returnPlaying = false,
@@ -3489,6 +3521,14 @@
         else if (phase === 'gap') afterFact();
         updateControls();
       }
+      $('replay').onclick = () => {
+        if (!read) return;
+        elapsed = 0;
+        playing = true;
+        beginRead(read.text, read.speaker);
+        if (phase === 'definition') paintTimer();
+        updateControls();
+      };
       $('play').onclick = toggle;
       $('next').onclick = next;
       $('restart').onclick = reset;
@@ -3540,7 +3580,7 @@
         savePref('SpeechRate', speechRate);
         if (playing && voice) resumeReading();
       };
-      // Show warnings without rejecting valid free-form legacy dialogue.
+      // Teacher tools and lesson storage. Warn without rejecting legacy dialogue.
       function previewLesson() {
         $('error').textContent = '';
         try {
@@ -3757,9 +3797,17 @@
         let a = Math.sin(n * 127.1 + 311.7) * 43758.5453;
         return a - Math.floor(a);
       };
+      const graphics = $('graphics');
+      graphics.value = pref('Graphics', 2, [1, 1.5, 2]);
+      graphics.onchange = () => {
+        savePref('Graphics', graphics.value);
+        resize();
+      };
+      let lastDraw = '';
       function resize() {
         const r = cv.getBoundingClientRect();
-        dpr = Math.min(devicePixelRatio || 1, 2);
+        dpr = Math.min(devicePixelRatio || 1, Number(graphics.value));
+        lastDraw = '';
         W = r.width;
         H = r.height;
         cv.width = Math.max(1, Math.round(W * dpr));
@@ -3769,9 +3817,20 @@
       new ResizeObserver(resize).observe(cv);
       resize();
       const LANE = 8.8;
+      // Clear after each draw and on every handoff camera swap. No simulation
+      // step can reuse a cached height after a landing changes the world.
+      let drawing = false;
+      const visibleForks = new Map(),
+        visibleHeights = new Map();
+      function clearGeometry() {
+        visibleForks.clear();
+        visibleHeights.clear();
+      }
       function trackAt(n) {
+        if (drawing && visibleForks.has(n)) return visibleForks.get(n);
         let best = null;
         for (const f of forks.values()) if (f.n <= n && (!best || f.n > best.n)) best = f;
+        if (drawing) visibleForks.set(n, best);
         return best;
       }
       function trackOffset(n) {
@@ -3790,8 +3849,10 @@
         );
       }
       function base(n) {
+        if (drawing && visibleHeights.has(n)) return visibleHeights.get(n);
         let y = -n * DROP;
         for (const [chunk, delta] of elevationOffsets) if (n >= chunk) y += delta;
+        if (drawing) visibleHeights.set(n, y);
         return y;
       }
       function roadY(n, u) {
@@ -3865,13 +3926,23 @@
       }
       function camera(p) {
         if (riskJump) {
+          // Keep both the car and high landing signs in frame below the choices.
+          const compact = clamp((760 - H) / 200, 0, 1);
           const q = riskJump;
           const pos = V(p.x - 1, p.y + 13, p.z - 27),
             target = V(p.x + (q.centerX - p.x) * 0.5, p.y + 7, p.z + 25),
             f = norm(sub(target, pos)),
             r = norm(cross(V(0, 1, 0), f)),
             up = norm(cross(f, r));
-          return { pos, f, r, up, focal: Math.min(W * 0.73, H * 0.8), cx: W * 0.59, cy: H * 0.59 };
+          return {
+            pos,
+            f,
+            r,
+            up,
+            focal: Math.min(W * 0.73, H * (0.8 - 0.2 * compact)),
+            cx: W * 0.59,
+            cy: H * (0.59 + 0.06 * compact),
+          };
         }
         const k = corridor(p.n) ? (p.n === corridor(p.n).n ? smooth(clamp(p.u / 8, 0, 1)) : 1) : 0;
         const back = mix(14, 14.5, k);
@@ -4204,6 +4275,29 @@
           ctx.restore();
         });
       }
+      // Sound and debris use the same positions and collision test.
+      function* obstacles(n) {
+        const seed = obstacleSeed + n * 173.7;
+        const count = 2 + Math.floor(rnd(seed + 1) * 3);
+        for (let g = 0; g < count; g++) {
+          const r = seed + g * 23.7;
+          const u = 9 + g * (33 / count) + rnd(r + 2) * Math.min(6, 25 / count);
+          const z = n * CHUNK + u;
+          const cX = center(z) + 1.25 * Math.sin(z / 15);
+          const blocks = 1 + Math.floor(rnd(r + 3) * 4);
+          const groupX = g === 0 ? cX : center(z) + (rnd(r + 4) - 0.5) * 8.6;
+          for (let i = 0; i < blocks; i++) {
+            const k = r + i * 4.19,
+              dx = (i - (blocks - 1) / 2) * (0.87 + rnd(r + 5) * 0.22),
+              x = Math.max(center(z) - 5.4, Math.min(center(z) + 5.4, groupX + dx)),
+              zz = z + (rnd(k + 7) - 0.5) * 1.25,
+              sz = 0.55 + rnd(k + 6) * 0.42,
+              h = 0.55 + rnd(k + 8) * 0.55;
+            const hit = Math.abs(x - (center(zz) + 1.25 * Math.sin(zz / 15))) < 1.4 + sz / 2;
+            yield { k, u, cX, x, zz, sz, h, hit };
+          }
+        }
+      }
       function course(n, p) {
         if (riskJump && n >= riskJump.n) {
           if (n === riskJump.n) riskRoads(n);
@@ -4287,40 +4381,23 @@
           ['#97752b', '#d7b142', '#bda031', '#e4c35d', '#b38a29', '#fff19b'],
           ['#315a9e', '#4b87d4', '#376ab8', '#6da4e8', '#315c9c', '#b4d9ff'],
         ];
-        const seed = obstacleSeed + n * 173.7;
-        const count = 2 + Math.floor(rnd(seed + 1) * 3);
-        for (let g = 0; g < count; g++) {
-          const r = seed + g * 23.7;
-          const u = 9 + g * (33 / count) + rnd(r + 2) * Math.min(6, 25 / count);
-          const z = n * CHUNK + u;
-          const cX = center(z) + 1.25 * Math.sin(z / 15);
-          const blocks = 1 + Math.floor(rnd(r + 3) * 4);
-          const groupX = g === 0 ? cX : center(z) + (rnd(r + 4) - 0.5) * 8.6;
-          for (let i = 0; i < blocks; i++) {
-            const k = r + i * 4.19,
-              dx = (i - (blocks - 1) / 2) * (0.87 + rnd(r + 5) * 0.22),
-              x = Math.max(center(z) - 5.4, Math.min(center(z) + 5.4, groupX + dx)),
-              zz = z + (rnd(k + 7) - 0.5) * 1.25,
-              sz = 0.55 + rnd(k + 6) * 0.42,
-              h = 0.55 + rnd(k + 8) * 0.55;
-            const colors = palettes2[Math.floor(rnd(k + 10) * palettes2.length)];
-            const since = p.z - zz,
-              hit = Math.abs(x - (center(zz) + 1.25 * Math.sin(zz / 15))) < 1.4 + sz / 2;
-            const t = since / 12;
-            if (!hit || since < 0) {
-              box(x, roadY(n, zz - n * CHUNK) + 0.02, zz, sz, h, sz, colors);
-            } else if (t < 1.7) {
-              const side = x >= cX ? 1 : -1;
-              box(
-                x + side * t * (1.5 + rnd(k + 9) * 3),
-                roadY(n, u) + Math.max(-18, 4.5 * t - 5.4 * t * t),
-                zz + t * (2 + rnd(k + 11) * 5),
-                sz * 0.85,
-                h * 0.85,
-                sz * 0.85,
-                colors,
-              );
-            }
+        for (const { k, u, cX, x, zz, sz, h, hit } of obstacles(n)) {
+          const colors = palettes2[Math.floor(rnd(k + 10) * palettes2.length)];
+          const since = p.z - zz;
+          const t = since / 12;
+          if (!hit || since < 0) {
+            box(x, roadY(n, zz - n * CHUNK) + 0.02, zz, sz, h, sz, colors);
+          } else if (t < 1.7) {
+            const side = x >= cX ? 1 : -1;
+            box(
+              x + side * t * (1.5 + rnd(k + 9) * 3),
+              roadY(n, u) + Math.max(-18, 4.5 * t - 5.4 * t * t),
+              zz + t * (2 + rnd(k + 11) * 5),
+              sz * 0.85,
+              h * 0.85,
+              sz * 0.85,
+              colors,
+            );
           }
         }
         // Tall roadside pylons, placed outside the travel lane.
@@ -4579,16 +4656,28 @@
           oldPlayer = player;
         faces = [];
         scenery(lerp(h.a, h.b));
-        for (const i of [h.from, h.to]) {
-          useWorld(i, teams[i].world);
-          const p = i === h.from ? h.a : h.b;
-          for (let n = Math.max(-1, p.n - 2); n <= p.n + 6; n++) course(n, p);
-          car(p);
+        try {
+          for (const i of [h.from, h.to]) {
+            useWorld(i, teams[i].world);
+            const p = i === h.from ? h.a : h.b;
+            for (let n = Math.max(-1, p.n - 2); n <= p.n + 6; n++) course(n, p);
+            car(p);
+          }
+        } finally {
+          useWorld(oldPlayer, old);
         }
-        useWorld(oldPlayer, old);
         paintFaces(faces.sort((a, b) => b.depth - a.depth));
       }
       function draw() {
+        drawing = true;
+        try {
+          drawScene();
+        } finally {
+          drawing = false;
+          clearGeometry();
+        }
+      }
+      function drawScene() {
         if (!W || !H) return;
         if (phase === 'handoff') {
           drawHandoff();
@@ -4670,29 +4759,19 @@
         faces = backgroundFaces
           .sort((a, b) => b.depth - a.depth)
           .concat(carFaces.sort((a, b) => b.depth - a.depth));
-        for (const f of faces) {
-          ctx.beginPath();
-          ctx.moveTo(f.points[0].x, f.points[0].y);
-          for (let i = 1; i < f.points.length; i++) ctx.lineTo(f.points[i].x, f.points[i].y);
-          ctx.closePath();
-          ctx.fillStyle = f.col;
-          ctx.fill();
-          if (f.stroke) {
-            ctx.strokeStyle = f.stroke;
-            ctx.stroke();
-          }
-        }
+        paintFaces(faces);
         drawForkSigns(anchor);
         drawRiskSigns();
         drawFinishTrophy();
         drawWord();
       }
+
+      // Startup and animation clock
       for (const id of ['editor', 'voiceEditor', 'routeLog', 'soundEditor', 'modeEditor'])
         $('app').append($(id));
       reset();
       openMode();
-      let last = performance.now(),
-        lastDraw = '';
+      let last = performance.now();
       function frame(now) {
         const dt = Math.min(0.25, (now - last) / 1000);
         last = now;

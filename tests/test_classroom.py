@@ -107,3 +107,44 @@ class ClassroomTests(BrowserCase):
         self.assertIn("review pass", self.page.inner_text("#raceHint"))
         self.page.click("#multiMode")
         self.assertEqual(self.js("[finishTarget,order.length]"), [0, 2])
+
+    def test_display_settings_and_replay(self):
+        self.page.add_init_script("Object.defineProperty(window,'devicePixelRatio',{value:2})")
+        self.start(controlled=True)
+        self.assertEqual(self.js("cv.width"), 2560)
+        self.page.select_option("#graphics", "1")
+        self.assertEqual(self.js("cv.width"), 1280)
+        self.load("Lesson\nTerm\tDefinition text to read out loud")
+        self.page.select_option("#flightTime", "0")
+        self.page.click("#play")
+        self.js("for(let i=0;i<4;i++) step(250)")
+        self.press("Space")
+        self.assertTrue(self.page.is_visible("#paused"))
+        self.page.click("#replay")
+        self.assertEqual(self.js("[playing,elapsed,read.index,phase]"), [True,0,0,"definition"])
+        self.press("ArrowRight")
+        self.press("ArrowRight")
+        self.assertEqual(self.js("[phase,revealed.size]"), ["gap",1])
+
+    def test_drawing_matches_uncached_world_and_preserves_state(self):
+        self.start("multi", controlled=True)
+        self.js("""() => {
+            const initial=player;
+            for(let i=0;i<2;i++) {
+                const w=teams[i].world;
+                w.z=78*20+8;
+                w.offsets.set(10, 5+i*10);
+                w.forks.set(2,{n:2,offset:0,goodSide:i?1:-1,endChunk:3});
+            }
+            useWorld(player,teams[player].world);
+            function compare() {
+                drawScene();
+                const expected=cv.toDataURL();
+                draw();
+                if(cv.toDataURL()!==expected) throw Error('geometry changed');
+                if(player!==initial || forks!==teams[initial].world.forks || drawing)
+                    throw Error('world leaked');
+            }
+            compare();
+            afterFact();elapsed=1;compare();
+        }""")

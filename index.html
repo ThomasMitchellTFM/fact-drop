@@ -69,6 +69,7 @@
         flex-direction: column;
       }
       #stage {
+        --score-width: clamp(144px, 15vw, 220px);
         position: relative;
         flex: 1;
         min-height: 0;
@@ -249,14 +250,15 @@
         position: absolute;
         top: clamp(68px, 14%, 135px);
         left: 25%;
-        right: 5%;
+        right: calc(var(--score-width) + 30px);
         display: flex;
         justify-content: center;
         pointer-events: none;
       }
       #caption {
-        max-width: 940px;
+        max-width: min(100%, 940px);
         width: max-content;
+        overflow-wrap: anywhere;
         max-height: 49vh;
         overflow: auto;
         pointer-events: auto;
@@ -495,7 +497,7 @@
         }
         #captionWrap {
           left: 27%;
-          right: 3%;
+          right: calc(var(--score-width) + 14px);
           top: 65px;
         }
         #caption {
@@ -842,8 +844,7 @@
         right: 18px;
         top: 66px;
         z-index: 7;
-        min-width: 116px;
-        max-width: 23vw;
+        width: var(--score-width);
         padding: 10px 14px;
         text-align: right;
         background: #0a223be8;
@@ -876,7 +877,6 @@
       #captionWrap.riskChoosing {
         top: clamp(60px, 9%, 90px);
         left: 25%;
-        right: 17%;
       }
       #caption.riskChoosing {
         padding: 9px 12px 11px;
@@ -937,7 +937,6 @@
         }
         #captionWrap.riskChoosing {
           left: 25%;
-          right: 20%;
         }
         #caption.riskChoosing #choiceBox {
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1000,8 +999,6 @@
         display: none;
       }
       #elevationPanel.multi {
-        width: clamp(128px, 15vw, 220px);
-        max-width: 24vw;
         padding: 8px 10px;
       }
       #elevationPanel.multi > small,
@@ -1047,13 +1044,6 @@
         letter-spacing: 0.07em;
         color: #fff;
       }
-      .multiStage #captionWrap {
-        right: 17%;
-      }
-      .multiStage #captionWrap.choosing,
-      .multiStage #captionWrap.riskChoosing {
-        right: 17%;
-      }
       #handoffBanner {
         position: absolute;
         bottom: 9%;
@@ -1088,10 +1078,11 @@
         display: none;
       }
       @media (max-width: 760px) {
+        #stage {
+          --score-width: 20vw;
+        }
         #elevationPanel.multi {
           padding: 4px;
-          width: 20vw;
-          max-width: 20vw;
         }
         .teamScore {
           padding: 4px;
@@ -1103,11 +1094,6 @@
         .teamScore .teamStatus,
         .teamScore .teamTurn {
           font-size: 8px;
-        }
-        .multiStage #captionWrap,
-        .multiStage #captionWrap.choosing,
-        .multiStage #captionWrap.riskChoosing {
-          right: 23%;
         }
         #handoffBanner {
           left: 26%;
@@ -1661,12 +1647,17 @@
           setting === 'auto'
             ? `Recommended: single ${a ? a + ' m' : 'review only'} · two teams ${b ? b + ' m per team' : 'review only'}. Based on branching opportunities.`
             : setting === 'custom'
-              ? 'First player to reach this elevation wins. Facts repeat if needed.'
+              ? 'First to the target wins. Facts repeat if needed. Choose One pass for equal turns.'
               : 'One balanced pass; highest elevation wins.';
+        if (setting === 'custom' && !b) {
+          $('raceHint').textContent = a
+            ? 'Custom target applies to single player only. Two teams omit the only branching fact and play one review pass.'
+            : 'No branching facts. The lesson runs once without an elevation target.';
+        }
         const gs = groups(),
           excluded = gs.filter((g) => g.length % 2).length;
         $('modeFairness').textContent = canMulti()
-          ? `Two teams: ${excluded ? excluded + ' randomly selected fact' + (excluded === 1 ? '' : 's') + ' omitted to balance scored and review turns.' : 'Equal scored and review turns.'} The starting team is randomized. Retained facts can repeat in later rounds.`
+          ? `Two teams: ${excluded ? excluded + ' randomly selected fact' + (excluded === 1 ? '' : 's') + ' omitted to balance scored and review turns.' : 'Equal scored and review turns.'} The starting team is randomized. ${setting !== 'pass' && b ? 'The first team to finish wins without a response turn. For equal turns choose One pass.' : ''}`
           : 'Two teams require at least two facts of the same type (branching or review).';
       }
       $('raceMode').onchange = paintModeHint;
@@ -1685,9 +1676,16 @@
               ? customTarget
               : 0
           : 0;
-        order = makeOrder();
+        order = makeOrder(previousFirst);
       }
-      function makeOrder() {
+      function makeOrder(avoid) {
+        const result = shuffledRound();
+        // A multiplayer pair always contains two facts of the same type.
+        if (result.length > 1 && result[0] === avoid)
+          [result[0], result[1]] = [result[1], result[0]];
+        return result;
+      }
+      function shuffledRound() {
         if (mode !== 'multi') return shuffle(rankIndices);
         const pairs = [];
         for (const type of [true, false]) {
@@ -1704,7 +1702,7 @@
       }
       function nextCycle() {
         cycle++;
-        order = makeOrder();
+        order = makeOrder(order.at(-1));
         cursor = 0;
         renderRanks();
       }
@@ -2677,6 +2675,8 @@
           }
         }
         hideFlight();
+        for (const team of teams) team.message = '';
+        updateElevation();
         active = order[cursor++];
         const f = lesson.facts[active];
         if (f.branch) {
@@ -2754,19 +2754,28 @@
             box.append(button);
           });
         }
-        if (phase === 'branchThink' || phase === 'branchOpenThink')
-          $('timerFill').style.transform = 'scaleX(1)';
-        if (phase === 'branchOpenThink') paintOpenThink();
+        if (phase === 'branchThink' || phase === 'branchOpenThink') paintTimer();
       }
-      function paintOpenThink() {
-        const label = 'Consider your own explanation';
-        $('captionTag').textContent =
-          openThinkTime > 0
-            ? `${label} · ${Math.max(0, Math.ceil(openThinkTime - elapsed))}s`
-            : label + ' · continue when ready';
-        $('timer').hidden = openThinkTime <= 0;
-        if (openThinkTime > 0)
-          $('timerFill').style.transform = `scaleX(${Math.max(0, 1 - elapsed / openThinkTime)})`;
+      // Rendering a timer also works when a review returns to a paused stage.
+      function paintTimer() {
+        const [limit, label] =
+          phase === 'branchOpenThink'
+            ? [openThinkTime, 'Consider your own explanation']
+            : phase === 'branchThink'
+              ? [thinkTime, 'Make a prediction']
+              : phase === 'delay'
+                ? [answerDelay, 'Think of the term']
+                : [duration, ''];
+        if (label) {
+          const tag =
+            limit > 0
+              ? label + ' · ' + Math.max(0, Math.ceil(limit - elapsed)) + 's'
+              : label + ' · continue when ready';
+          if ($('captionTag').textContent !== tag) $('captionTag').textContent = tag;
+        }
+        $('timer').hidden = limit <= 0;
+        if (limit > 0)
+          $('timerFill').style.transform = `scaleX(${Math.max(0, 1 - elapsed / limit)})`;
       }
       function prepareFork() {
         if (currentFork) return;
@@ -2957,12 +2966,13 @@
           a = q.anchor || carPose(q.edge - 0.001),
           b = riskLandingPose(r),
           k = smooth(t),
-          miss = q.success ? 0 : 10 * smooth(clamp((t - 0.25) / 0.75, 0, 1));
+          // Leave a gap ahead of every platform throughout the subsequent fall.
+          miss = q.success ? 0 : smooth(clamp((t - 0.25) / 0.75, 0, 1));
         return {
           ...a,
-          x: mix(a.x, b.x, k) + (r.dx < 0 ? -1 : 1) * miss,
+          x: mix(a.x, b.x, k) + (r.dx < 0 ? -1 : 1) * 5 * miss,
           y: mix(a.y, b.y, k) + Math.sin(PI * t) * 5 - (q.success ? 0 : 5 * k),
-          z: mix(a.z, b.z, t),
+          z: mix(a.z, b.z - (q.success ? 0 : 12), t),
           pitch: mix(a.pitch, b.pitch, k) + 0.12 * Math.sin(PI * t),
           yaw: Math.atan((b.x - a.x) / (b.z - a.z)) * Math.sin(PI * t),
           roll: (r.dx < 0 ? -1 : 1) * 0.12 * Math.sin(PI * t),
@@ -3207,6 +3217,10 @@
         active = -1;
         elapsed = 0;
         saveWorld();
+        if (raceWinner) playing = false;
+        paintResult();
+      }
+      function paintResult() {
         let title = 'All facts revealed',
           text = 'Select any ranked term to review its definition.';
         if (mode === 'multi') {
@@ -3217,7 +3231,6 @@
         if (raceWinner) {
           title = mode === 'multi' ? `🏆 Player ${raceWinner} wins!` : '🏆 Finish reached!';
           text = `Target: ${finishTarget} m · ${mode === 'multi' ? teams.map((t, i) => `Player ${i + 1}: ${t.score} m`).join(' · ') : elevationGained + ' m'}. ${revealed.size} of ${rankIndices.length} facts reviewed.`;
-          playing = false;
         }
         caption(raceWinner ? 'Trophy collected' : 'Ranking complete', title, text);
         $('notice').textContent = '';
@@ -3274,9 +3287,7 @@
         riskJump = null;
         forkVersion++;
         $('handoffBanner').hidden = true;
-        updateElevation(teams[to].message);
         startFact();
-        paintScores();
       }
       const HANDOFF_SECONDS = 2.35;
 
@@ -3329,6 +3340,7 @@
             f.def,
             phase === 'definition' ? duration > 0 : phase === 'delay',
           );
+          if (phase === 'delay' || phase === 'definition') paintTimer();
           if (phase === 'dialogue') paintDialogue();
           if (read) wordSpeaker = read.speaker;
           if (phase === 'flight') {
@@ -3339,7 +3351,7 @@
         } else if (phase === 'riskChoice') paintRisk();
         else if (['gap', 'branchTravel', 'branchFall', 'riskApproach', 'riskJump'].includes(phase))
           $('caption').classList.add('hide');
-        else if (phase === 'done') finish();
+        else if (phase === 'done') paintResult();
         if (playing) resumeReading();
         updateControls();
       }
@@ -3383,12 +3395,11 @@
         )
           return;
         if (isBranchPhase()) {
-          playing = true;
           if (['branchOutcome', 'branchSynthesis'].includes(phase) && read && !read.done) {
-            resumeReading();
-            updateControls();
+            if (!playing) toggle();
             return;
           }
+          playing = true;
           advanceBranch();
           updateControls();
           return;
@@ -3413,21 +3424,20 @@
         openThinkTime = +$('openThinkTime').value;
         savePref('OpenThinkTime', openThinkTime);
         if (phase === 'branchOpenThink') {
-          if (openThinkTime < 0) {
-            advanceBranch();
-          } else paintOpenThink();
+          if (openThinkTime < 0 && playing) advanceBranch();
+          else paintTimer();
         }
         updateControls();
       };
       $('thinkTime').onchange = () => {
         thinkTime = +$('thinkTime').value;
         savePref('ThinkTime', thinkTime);
-        if (phase === 'branchThink') $('timer').hidden = thinkTime === 0;
+        if (phase === 'branchThink') paintTimer();
       };
       $('duration').onchange = () => {
         duration = +$('duration').value;
         savePref('Duration', duration);
-        if (phase === 'definition') $('timer').hidden = duration === 0;
+        if (phase === 'definition') paintTimer();
       };
       $('motion').onchange = () => {
         motion = +$('motion').value;
@@ -3511,6 +3521,7 @@
         try {
           const raw = $('tsv').value;
           lesson = parseTSV(raw);
+          previousFirst = -1;
           source = raw;
           try {
             localStorage.setItem('factDropTSV', raw);
@@ -3579,6 +3590,14 @@
           e.target.matches('input,textarea,select')
         )
           return;
+        if (
+          e.repeat &&
+          (['Space', 'ArrowRight'].includes(e.code) ||
+            ['1', '2', '3', '4', 'f', 'h'].includes(e.key.toLowerCase()))
+        ) {
+          e.preventDefault();
+          return;
+        }
         if (phase === 'riskChoice' && ['1', '2', '3', '4'].includes(e.key)) {
           e.preventDefault();
           chooseRisk(Number(e.key) - 1);
@@ -4595,31 +4614,23 @@
               updateControls();
             if (isBranchPhase()) {
               if (phase === 'branchOpenThink') {
-                paintOpenThink();
+                paintTimer();
                 if (openThinkTime < 0 || (openThinkTime > 0 && elapsed >= openThinkTime))
                   advanceBranch();
               } else if (phase === 'branchThink') {
-                if (thinkTime > 0) {
-                  $('captionTag').textContent =
-                    `Make a prediction · ${Math.max(0, Math.ceil(thinkTime - elapsed))}s`;
-                  $('timerFill').style.transform =
-                    `scaleX(${Math.max(0, 1 - elapsed / thinkTime)})`;
-                  if (elapsed >= thinkTime) advanceBranch();
-                } else $('captionTag').textContent = 'Make a prediction · continue when ready';
+                paintTimer();
+                if (thinkTime > 0 && elapsed >= thinkTime) advanceBranch();
               } else if (phase !== 'branchChoice' && elapsed >= 2 && (!read || read.done)) {
                 if (read && !read.finishedAt) read.finishedAt = elapsed;
                 if (!read || elapsed - read.finishedAt >= 0.6) advanceBranch();
               }
             } else if (phase === 'definition') {
               if (duration > 0) {
-                $('timerFill').style.transform = `scaleX(${Math.max(0, 1 - elapsed / duration)})`;
+                paintTimer();
                 if (elapsed >= duration && (!read || read.done)) startDelay();
               }
             } else if (phase === 'delay') {
-              $('captionTag').textContent =
-                `Think of the term · ${Math.max(0, Math.ceil(answerDelay - elapsed))}s`;
-              $('timerFill').style.transform =
-                `scaleX(${Math.max(0, 1 - elapsed / (answerDelay || 1))})`;
+              paintTimer();
               if (elapsed >= answerDelay) showTerm();
             } else if (phase === 'term') {
               if (elapsed >= 1.35 && (!read || read.done)) advanceDialogue();
@@ -4629,7 +4640,6 @@
                 if (!read || elapsed - read.finishedAt >= 0.45) advanceDialogue();
               }
             } else if (phase === 'flight') {
-              positionFlight();
               if (elapsed >= flightTime) reveal();
             } else if (phase === 'gap' && elapsed >= 1.35) afterFact();
           }
@@ -4642,9 +4652,9 @@
               phase !== 'branchChoice' &&
               phase !== 'branchThink' &&
               phase !== 'branchOpenThink'))
-        )
-          $('notice').textContent = speechStatus;
-        else if (phase === 'delay' && $('notice').textContent === speechStatus)
+        ) {
+          if ($('notice').textContent !== speechStatus) $('notice').textContent = speechStatus;
+        } else if (phase === 'delay' && speechStatus && $('notice').textContent === speechStatus)
           $('notice').textContent = '';
         const key =
           carZ +

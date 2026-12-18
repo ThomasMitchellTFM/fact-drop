@@ -762,6 +762,17 @@
         padding: 8px;
         vertical-align: top;
       }
+      #sessionWarning {
+        background: #ffe392;
+        color: #172332;
+        font-weight: 700;
+        text-align: center;
+        padding: 6px;
+      }
+      #editor #lessonPreview {
+        white-space: pre-line;
+        color: #ffda78;
+      }
       #editor .schema {
         overflow-wrap: anywhere;
         font:
@@ -1192,6 +1203,9 @@
           <small id="lossReason">REROUTING…</small>
         </div>
       </section>
+      <div id="sessionWarning" role="alert" hidden>
+        Lesson saved for this session only. Use Load / edit TSV → Export TSV to keep a copy.
+      </div>
       <footer id="controls">
         <button id="play" class="primary">▶ Start</button>
         <button id="next">Next fact ›</button>
@@ -1381,9 +1395,11 @@
         reveal order is shuffled. 1–40 facts; no header row.
       </p>
       <textarea id="tsv" spellcheck="false" aria-label="TSV lesson text"></textarea>
+      <p id="lessonPreview" role="status"></p>
       <div id="error" role="alert"></div>
       <div class="editorButtons">
         <button id="sample">Sample lesson</button>
+        <button id="insertTab">Insert tab</button>
         <button id="import">Open TSV file</button>
         <input id="fileInput" type="file" accept=".tsv,.txt,text/tab-separated-values,text/plain" />
         <button id="saveFile">Export TSV</button>
@@ -1398,6 +1414,10 @@
     </dialog>
     <dialog id="voiceEditor">
       <h2>Narrator voices</h2>
+      <label>
+        <input type="checkbox" id="localOnly" />
+        Local voices only. Use timed words if unavailable.
+      </label>
       <p>
         Pick two different English voices, or use automatic selection. Either narrator can make the
         stronger claim. The two voices have different pitch and pace.
@@ -1463,12 +1483,13 @@
     <dialog id="routeLog">
       <h2>Teacher route log</h2>
       <p>
-        For private review after class. A choice is a starting hypothesis, not a grade. No score is
-        shown to students.
+        Open this log off the classroom display. Elevation is public and measures driving outcomes.
+        A claim choice records the class’s initial hypothesis.
       </p>
       <table id="logTable">
         <thead>
           <tr>
+            <th>Round</th>
             <th>Player</th>
             <th>Concept</th>
             <th>Selected narrator</th>
@@ -1484,12 +1505,9 @@
     <script>
       'use strict';
       const $ = (id) => document.getElementById(id);
-      const LEGACY_SAMPLE =
-        "Forces & Motion — 8 Essential Facts\nForce\tA push or pull that can change an object's motion or shape.\nGravity\tAn attractive force between objects with mass.\nFriction\tA force that opposes relative motion between surfaces in contact.\nAir resistance\tA type of drag that opposes an object's motion through air.\nBalanced forces\tForces that add up to zero net force. An object's velocity does not change.\nUnbalanced forces\tForces that produce a nonzero net force, causing acceleration.\nMass\tThe amount of matter in an object, measured in kilograms.\nWeight\tThe gravitational force acting on an object, measured in newtons.";
+      // Lesson data and backwards-compatible TSV parsing.
       const SAMPLE =
         "Forces and Motion — Trophy Race Test\nForce\tA push or pull that can change an object's motion or shape.\t@branch\tA rescue vehicle must open a stuck gate. Which explanation of a force is more useful?\tA force only matters when something starts moving.\tA force can also change the shape of something that stays in place.\t2\tImagine squeezing a sponge between your hands without moving it across the table. If forces only matter when objects move from place to place, what should happen to the sponge?\tThe sponge changes shape even though it stays in the same place. The claim that a force only matters when something starts moving is too narrow.\tImagine pulling both ends of a rubber band equally. Its centre stays in place. What happens to its length?\tThe band stretches. Forces can deform an object without moving its centre.\tForces can change motion or shape; a change in position is not necessary.\nGravity\tAn attractive force between objects with mass.\t@branch\tA driver wonders whether gravity disappears in space. Which claim should we investigate?\tGravity acts beyond Earth, including on the Moon.\tGravity stops when you leave Earth.\t1\tImagine standing on the Moon and letting go of a rock. Would it float away or fall toward the lunar surface?\tIt falls toward the Moon. The Moon has mass and exerts gravity, even without an atmosphere.\tImagine the Moon suddenly having no gravitational attraction at all. An astronaut releases a rock from rest relative to the ground. Ignoring other forces, what would make it fall toward the ground?\tNothing would pull it toward the Moon under that assumption. In reality, dropped rocks fall toward the lunar surface, so the assumption fails.\tGravity is not limited to Earth or to places with air. Objects with mass attract each other.\nFriction\tA force that opposes relative motion or attempted relative motion between surfaces in contact.\t@branch\tThe car needs grip to climb a ramp. Which claim better explains why friction matters?\tFriction is always a problem because it slows things down.\tFriction can oppose slipping and help a car move.\t2\tImagine walking on an almost perfectly slippery floor. When your foot pushes backward, what would happen if there were nearly no friction?\tYour foot would slip instead of pushing you forward effectively. Friction is not always a problem; it can provide grip.\tImagine a tyre turning on a rough road and then on very slippery ice. On which surface can it usually push the car forward more effectively?\tThe rough road provides more grip. Static friction can exert a forward force on the driven tyre.\tFriction opposes slipping or attempted slipping between surfaces. It can slow motion, but it also makes walking and driving possible.\nAir resistance\tA force that opposes an object's motion relative to the air.\t@branch\tTwo identical sheets of paper are dropped, one flat and one crumpled. Which prediction is stronger?\tThe crumpled paper may reach the ground first because its shape changes air resistance.\tThey must land together because they have the same mass.\t1\tImagine dropping both sheets in a chamber with the air removed. What difference would their shape make to their free-fall acceleration?\tWith no air resistance, both accelerate at the same rate under the same gravity. Shape changes the drag in air, not the gravitational acceleration.\tImagine dropping the sheets from the same height in still air. The flat sheet has a larger area facing the air. What might happen if shape affects drag?\tThe flat sheet typically falls more slowly. Equal mass does not guarantee equal falling speed when air resistance differs.\tIn air, shape and speed affect drag. In a vacuum, objects at the same location fall with the same gravitational acceleration, regardless of mass.";
-      const V3_SAMPLE =
-        "Forces & Motion — 8 Essential Facts\nForce\tA push or pull that can change an object's motion or shape.\tOkay, if I push a shopping cart, what am I doing?\tYou're applying a force. Pulling the cart counts too.\tSo can a force change something besides speed?\tYes. Squeezing a sponge changes its shape, and kicking a ball can change its direction.\nGravity\tAn attractive force between objects with mass.\tWhy does my phone fall when I drop it?\tEarth's gravity pulls it toward the ground.\tDoes gravity only exist on Earth?\tNo. The Moon and every object with mass exert gravity too.\nFriction\tA force that opposes relative motion between surfaces in contact.\tWhy does a sliding book eventually stop?\tFriction between the book and the table opposes the sliding motion.\tSo friction is always bad?\tNot at all. Friction between your shoes and the ground helps you walk without slipping.\nAir resistance\tA type of drag that opposes an object's motion through air.\tWhy does a flat sheet of paper fall more slowly than a crumpled one?\tThe flat sheet experiences more air resistance at the same speed.\tBut they're made of the same amount of paper!\tExactly. The shape changes how much drag the air produces.\nBalanced forces\tForces that add up to zero net force. An object's velocity does not change.\tIf the forces on a moving object balance, does it stop?\tNo. It keeps moving at the same speed in the same direction.\tWhat if the object was already stationary?\tThen it stays stationary. Balanced forces mean zero acceleration.\nUnbalanced forces\tForces that produce a nonzero net force, causing acceleration.\tTwo people push a box in opposite directions. One pushes harder. What happens?\tThe forces are unbalanced, so the box accelerates in the direction of the net force.\tDoes acceleration always mean speeding up?\tNo. It can mean slowing down or changing direction as well.\nMass\tThe amount of matter in an object, measured in kilograms.\tWould I lose mass if I went to the Moon?\tNo. You would still have the same amount of matter.\tEven though I'd feel lighter?\tYes. Your mass in kilograms stays the same, but your weight changes.\nWeight\tThe gravitational force acting on an object, measured in newtons.\tMy mass is fifty kilograms. Is that my weight?\tNot in physics. Weight is a force, so we measure it in newtons.\tWhy would my weight be smaller on the Moon?\tThe Moon's gravitational field is weaker, so it pulls on you with less force.\tSo what changes when I travel to another planet?\tYour weight can change, but your mass stays the same.";
       const COLORS = [
         '#fff',
         '#ff6965',
@@ -1505,27 +1523,32 @@
           .replace(/^\uFEFF/, '')
           .replace(/\r\n?/g, '\n')
           .split('\n');
-        while (lines.length && !lines[0].trim()) lines.shift();
-        const title = (lines.shift() || '').trim();
+        const first = lines.findIndex((line) => line.trim());
+        const title = (lines[first] || '').trim();
         if (!title || title.includes('\t'))
           throw Error('The first line must contain only the title.');
-        const facts = [];
-        for (let i = 0; i < lines.length; i++) {
+        const facts = [],
+          warnings = [],
+          seen = new Set();
+        for (let i = first + 1; i < lines.length; i++) {
           const l = lines[i];
           if (!l.trim()) continue;
           const parts = l.split('\t').map((x) => x.trim());
           if (parts.length < 2 || !parts[0] || !parts[1])
-            throw Error(`Line ${i + 2}: enter a term and definition separated by a tab.`);
+            throw Error(`Line ${i + 1}: enter a term and definition separated by a tab.`);
+          const term = parts[0].toLowerCase();
+          if (seen.has(term)) warnings.push('Line ' + (i + 1) + ' repeats an earlier term.');
+          seen.add(term);
           let branch = null,
             from = 2;
           if (parts[2]?.toLowerCase() === '@branch') {
             if (parts.length < 12 || parts.slice(3, 12).some((x) => !x))
               throw Error(
-                `Line ${i + 2}: @branch requires scenario, two claims, preferred, two tests/outcomes, and shared conclusion (12 columns).`,
+                `Line ${i + 1}: @branch requires scenario, two claims, preferred, two tests/outcomes, and shared conclusion (12 columns).`,
               );
             let preferred = parts[6].toLowerCase();
             if (!['1', '2', 'both'].includes(preferred))
-              throw Error(`Line ${i + 2}: preferred must be 1, 2, or both.`);
+              throw Error(`Line ${i + 1}: preferred must be 1, 2, or both.`);
             branch = {
               scenario: parts[3],
               claims: [parts[4], parts[5]],
@@ -1535,6 +1558,21 @@
               conclusion: parts[11],
             };
             from = 12;
+            if (parts.some((field, index) => field === '=' && index !== 9 && index !== 10))
+              warnings.push(
+                'Line ' +
+                  (i + 1) +
+                  ' uses = outside Test 2 or Outcome 2. It will be read literally.',
+              );
+          } else if (
+            parts[2]?.startsWith('@') ||
+            (parts.length >= 12 && ['1', '2', 'both'].includes(parts[6].toLowerCase()))
+          ) {
+            warnings.push(
+              'Line ' +
+                (i + 1) +
+                ' will be read as dialogue. Check the @branch marker in column 3.',
+            );
           }
           const dialogue = parts
             .slice(from)
@@ -1543,7 +1581,7 @@
           facts.push({ term: parts[0], def: parts[1], dialogue, branch });
         }
         if (!facts.length || facts.length > 40) throw Error('Enter between 1 and 40 facts.');
-        return { title, facts };
+        return { title, facts, warnings };
       }
       function shuffle(a) {
         a = a.slice();
@@ -1556,8 +1594,6 @@
       let source = SAMPLE;
       try {
         source = localStorage.getItem('factDropTSV') || SAMPLE;
-        if (source.trim() === LEGACY_SAMPLE.trim() || source.trim() === V3_SAMPLE.trim())
-          source = SAMPLE;
         parseTSV(source);
       } catch {
         source = SAMPLE;
@@ -2209,6 +2245,14 @@
       };
       document.addEventListener('pointerdown', unlockAudio, { passive: true });
       document.addEventListener('keydown', unlockAudio);
+      // Voice selection, fallback and synchronized words.
+      const localOnly = $('localOnly');
+      localOnly.checked = !!pref('LocalOnly', 0, [0, 1]);
+      localOnly.onchange = () => {
+        cancelSpeech();
+        savePref('LocalOnly', Number(localOnly.checked));
+        refreshVoices();
+      };
       let voiceChoices = ['', ''];
       try {
         voiceChoices = [
@@ -2218,7 +2262,9 @@
       } catch {}
       function englishVoices() {
         try {
-          return (synth?.getVoices() || []).filter((v) => /^en(?:[-_]|$)/i.test(v.lang));
+          return (synth?.getVoices() || []).filter(
+            (v) => /^en(?:[-_]|$)/i.test(v.lang) && (!localOnly.checked || v.localService),
+          );
         } catch {
           return [];
         }
@@ -2259,14 +2305,17 @@
             )[0];
         const a = fixed1 || best(1, fixed2) || fixed2 || vs[0];
         const b = fixed2 || best(2, a) || a;
-        return [a, b];
+        // Never silently substitute a network voice for an unavailable saved choice.
+        return [a, b].map((candidate, i) => (voiceChoices[i] ? pick(voiceChoices[i]) : candidate));
       }
       function configureVoice(u, speaker) {
         const v = chosenVoices()[speaker - 1];
+        if (!v && (localOnly.checked || voiceChoices[speaker - 1])) return false;
         if (v) u.voice = v;
         u.lang = v?.lang || 'en-US';
         u.rate = effectiveRate(speaker);
         u.pitch = speaker === 1 ? 1.13 : 0.91;
+        return true;
       }
       function effectiveRate(speaker) {
         return speechRate * (speaker === 1 ? 1.075 : 0.97);
@@ -2276,7 +2325,15 @@
         const pair = chosenVoices();
         for (let i = 0; i < 2; i++) {
           const select = $('voice' + (i + 1));
-          select.replaceChildren(new Option('Auto — ' + (pair[i]?.name || 'browser default'), ''));
+          select.replaceChildren(
+            new Option(
+              voiceChoices[i]
+                ? 'Auto'
+                : 'Auto — ' +
+                  (pair[i]?.name || (localOnly.checked ? 'timed words' : 'browser default')),
+              '',
+            ),
+          );
           for (const v of vs) {
             select.add(
               new Option(
@@ -2289,9 +2346,13 @@
             select.add(new Option('Saved voice unavailable', voiceChoices[i]));
           select.value = voiceChoices[i];
         }
-        $('voiceInfo').textContent = vs.length
-          ? `${vs.length} English voices available. ${pair[0]?.voiceURI === pair[1]?.voiceURI ? 'The same voice is currently selected; pitch and pace will differ.' : 'Two distinct voices selected.'}`
-          : 'No named English voices detected yet. The browser default may still work; otherwise timed captions are used.';
+        $('voiceInfo').textContent = pair.some(
+          (v, i) => !v && (localOnly.checked || voiceChoices[i]),
+        )
+          ? 'Unavailable voices use timed words. Choose an available voice or Auto to change this.'
+          : vs.length
+            ? `${vs.length} English voices available. ${pair[0]?.voiceURI === pair[1]?.voiceURI ? 'The same voice is currently selected; pitch and pace will differ.' : 'Two distinct voices selected.'}`
+            : 'No named English voices detected yet. The browser default may still work; otherwise timed captions are used.';
       }
       if (synth?.addEventListener) synth.addEventListener('voiceschanged', refreshVoices);
       let voiceWasPlaying = false;
@@ -2333,7 +2394,11 @@
               ? 'Wait, what happens if we try it the other way?'
               : 'Good question. Let us work through the science together.',
           );
-          configureVoice(u, n);
+          if (!configureVoice(u, n)) {
+            $('voiceInfo').textContent =
+              'Voice unavailable. Choose another voice or use timed words.';
+            return;
+          }
           utterance = u;
           u.onerror = () => {
             $('voiceInfo').textContent = 'Voice preview failed. Try another voice.';
@@ -2416,7 +2481,12 @@
           offset = r.words[r.index].index;
         const u = new SpeechSynthesisUtterance(r.text.slice(offset));
         utterance = u;
-        configureVoice(u, r.speaker);
+        if (!configureVoice(u, r.speaker)) {
+          r.mode = 'estimated';
+          utterance = null;
+          speechStatus = 'Voice unavailable · timed words';
+          return;
+        }
         r.mode = 'voice';
         r.started = false;
         r.boundaries = false;
@@ -2490,7 +2560,13 @@
           speechStatus = 'Voice interrupted · timed words';
         }
         if (r.mode === 'voice' && !r.started) return;
-        if (r.mode === 'voice' && r.boundaries) return;
+        if (r.mode === 'voice' && r.boundaries) {
+          r.wordClock += dt;
+          if (r.wordClock < Math.max(2.5, 2 * wordDuration(r.words[r.index].text))) return;
+          // Keep speech running. A later boundary can realign the captions.
+          r.boundaries = false;
+          r.wordClock = 0;
+        }
         r.wordClock += dt;
         while (r.wordClock >= wordDuration(r.words[r.index].text)) {
           r.wordClock -= wordDuration(r.words[r.index].text);
@@ -2815,6 +2891,7 @@
         forkVersion++;
         const f = lesson.facts[active];
         routeHistory.push({
+          round: cycle,
           player: player + 1,
           term: f.term,
           selected: selectedClaim + 1,
@@ -3463,12 +3540,42 @@
         savePref('SpeechRate', speechRate);
         if (playing && voice) resumeReading();
       };
+      // Show warnings without rejecting valid free-form legacy dialogue.
+      function previewLesson() {
+        $('error').textContent = '';
+        try {
+          const { facts, warnings } = parseTSV($('tsv').value);
+          const n = facts.filter((f) => f.branch).length;
+          const review = facts.length - n;
+          const pairs = Math.floor(n / 2) + Math.floor(review / 2);
+          const info = pairs
+            ? 'Two teams get ' +
+              Math.floor(n / 2) +
+              ' scoring turns each per round. ' +
+              (facts.length - 2 * pairs) +
+              ' omitted.'
+            : 'Single player only.';
+          $('lessonPreview').textContent = [
+            n + ' branching · ' + review + ' review. ' + info,
+            ...warnings,
+          ].join('\n');
+        } catch (err) {
+          $('lessonPreview').textContent = err.message;
+        }
+      }
+      $('tsv').oninput = previewLesson;
+      $('insertTab').onclick = () => {
+        const field = $('tsv');
+        field.setRangeText('\t', field.selectionStart, field.selectionEnd, 'end');
+        field.focus();
+        previewLesson();
+      };
       function openEditor() {
         pauseReading();
         playing = false;
         updateControls();
         $('tsv').value = source;
-        $('error').textContent = '';
+        previewLesson();
         $('editor').showModal();
       }
       let editorWasPlaying = false;
@@ -3487,7 +3594,7 @@
       });
       $('sample').onclick = () => {
         $('tsv').value = SAMPLE;
-        $('error').textContent = '';
+        previewLesson();
       };
       $('import').onclick = () => $('fileInput').click();
       $('fileInput').onchange = async () => {
@@ -3495,7 +3602,7 @@
         if (f) {
           try {
             $('tsv').value = await f.text();
-            $('error').textContent = '';
+            previewLesson();
           } catch (e) {
             $('error').textContent = 'Could not read file.';
           }
@@ -3525,7 +3632,10 @@
           source = raw;
           try {
             localStorage.setItem('factDropTSV', raw);
-          } catch {}
+            $('sessionWarning').hidden = true;
+          } catch {
+            $('sessionWarning').hidden = false;
+          }
           editorWasPlaying = false;
           $('editor').close();
           reset();
@@ -3544,6 +3654,7 @@
         for (const r of routeHistory) {
           const tr = document.createElement('tr');
           for (const v of [
+            r.round,
             r.player || 1,
             r.term,
             'Narrator ' + r.selected,

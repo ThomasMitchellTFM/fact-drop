@@ -23,7 +23,7 @@ class GameTests(BrowserCase):
             self.page.click("#edit")
             self.page.set_input_files("#fileInput", path)
             self.page.wait_for_function("text => $('tsv').value.trim() === text",
-                                        arg=path.read_text(encoding="utf-8").strip())
+                                        polling=50, arg=path.read_text(encoding="utf-8").strip())
             self.page.click("#apply")
             self.assertEqual(self.js("lesson.facts.length"), size)
         self.assertTrue(self.js("source.trim() === SAMPLE.trim()"))

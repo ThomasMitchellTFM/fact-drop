@@ -25,3 +25,7 @@ Run `CHROMIUM_PATH=/usr/bin/chromium python -m unittest discover -s tests -v` in
 For scoring or turn changes, also check **Two teams** through a completed fact and verify the active team switches. For import changes, load the TSV examples through **Load / edit TSV** and check both branching and legacy rows described in the README.
 
 Preserve offline operation when editing the game. If changing the default lesson, check both the embedded copy and `datasets/short_sample.tsv` because the game can run without the datasets directory.
+
+## Development references
+
+See [the audit and roadmap](docs/audit-roadmap.md) for outstanding decisions and [the browser test guide](tests/README.md) for coverage and setup. Update the roadmap when resolving a finding or changing the plan.

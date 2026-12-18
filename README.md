@@ -2,11 +2,13 @@
 
 A self-contained classroom activity for evaluating competing claims, testing predictions, correcting misconceptions and consolidating essential facts. The car follows a procedurally rendered stunt course. Two narrators present claims, and the class chooses which one to investigate. Both routes lead to the same verified fact, but the roadways remain separate: the weaker path ends, and the car respawns on the preferred road after the evidence is explained.
 
+[Audit and development roadmap](docs/audit-roadmap.md) · [Running the regression tests](tests/README.md) · [Release history](docs/history.md)
+
 ## Run the game
 
-Open `index.html` in a modern desktop browser (Chrome or Edge recommended). No installation, web server, JavaScript library, API key or account is needed. For offline speech, choose locally installed voices. The included four-fact **Forces and Motion — Trophy Race Test** lesson is also embedded in the HTML. Select **Load / edit TSV → Sample lesson** to restore it if an older lesson is saved.
+Open `index.html` in a modern desktop browser (Chrome or Edge recommended). No installation, web server, JavaScript library, API key or account is needed. For offline speech, choose locally installed voices. The embedded four-fact **Forces and Motion — Trophy Race Test** matches [short_sample.tsv](datasets/short_sample.tsv). [sample.tsv](datasets/sample.tsv) is a separate 33-fact lesson on substances and conductors. Select **Load / edit TSV → Sample lesson** to restore it if an older lesson is saved.
 
-For GitHub Pages, place `index.html` in the root of the repository's publishing branch. Commit and push; an existing Pages deployment will update automatically. `sample.tsv` and this README can be committed alongside it.
+For GitHub Pages, place `index.html` in the root of the repository's publishing branch. Commit and push; an existing Pages deployment will update automatically. Only `index.html` is needed to play. No tests or build tools run on the classroom computer.
 
 ## Game modes
 
@@ -19,6 +21,8 @@ In two-team mode, the starting player is randomly selected. Teams alternate afte
 Choose **Recommended target**, **Custom elevation** (5–10,000 m in multiples of 5), or **One pass (no target)** in the game mode menu. The recommended target is 6 m times the number of branching opportunities per player, rounded to the nearest 5 m (minimum 5 m). This uses the best ordinary expected gain per supported claim, not a prediction of the exact length of the race. For four branching facts, the recommendation is 10 m in multiplayer and 25 m in single-player. The right-hand scorebug shows the finish target.
 
 In a race, the first player to reach the target on a successful jump wins. The trophy is placed on the lowest road sufficient to reach the target; all higher roads and their controls are disabled. Lower roads remain available. Misses do not win or subtract elevation. The winning fact still receives its term review and joins the ranking before the result is shown; the other team does not receive a response turn. If the first pass ends without a winner, a new shuffled round begins with the same included facts and cumulative scores. Previously revealed ranks remain visible; repeats review the same rank. A race may finish before all included facts have been reviewed. One-pass mode retains the old final-score contest, with a draw if scores are equal.
+
+**For equal turns, choose One pass.** A target race can finish on the opening turn. The recommended 10 m two-team target in the four-fact sample can be reached with one successful mid jump. On a repeat round the first question differs from the previous final question whenever there is an alternative.
 
 ### Balanced datasets
 
@@ -33,7 +37,7 @@ For two teams, branching and conventional facts are separately shuffled and pair
 5. After the outcome and shared conclusion have finished narrating, a supported claim unlocks up to four elevated landing roads. Near the finish, the trophy marks the safest winning road and higher roads are unavailable. Choose a route with keys 1–4 or click its card. The chosen road has its own one-time miss probability. Successful landings add elevation; missed landings fall and respawn with no gain. Weaker claims skip the elevation challenge and run out of road. Either claim qualifies when the author marks `both`. WASTED remains visible for 3.5 seconds by default (adjustable).
 6. The definition appears, then the term is revealed after the existing guessing delay. Optional alternating dialogue follows, and the term floats into its fixed rank. Only verified lesson facts enter the ranking.
 
-Both roads are deliberately neutral until the explanation is complete: no red/green answer cues or premature failure animation. Elevation gained is the public game score, independent of scientific correctness. There is no loss of previously gained elevation or verified facts, and no immediate repeated question after a fall (later race rounds may repeat facts). The outcome and conclusion still explicitly correct the misconception. The car has ordinary scripted stunt obstacles outside fork segments; those are not correctness signals. The game never invents evidence or changes the science based on the selected path.
+Both roads are deliberately neutral until the explanation is complete: no red/green answer cues or premature failure animation. Elevation gained is the public game score, independent of scientific correctness. There is no loss of previously gained elevation or verified facts, and no immediate repeated question after a fall when multiple facts are available. The outcome and conclusion still explicitly correct the misconception. The car has ordinary scripted stunt obstacles outside fork segments; those are not correctness signals. The game never invents evidence or changes the science based on the selected path.
 
 ## TSV format
 
@@ -74,13 +78,26 @@ Force	A push or pull.
 Mass	The amount of matter in an object.	Would my mass change on the Moon?	No, your weight would change instead.
 ```
 
-Rows without `@branch` in column 3 use the original v3 flow. Mix branching and conventional rows freely, e.g. three major misconceptions and five simpler vocabulary items. Blank dialogue cells preserve speaker position but are skipped. Data is stored in the browser when you load a lesson; select **Sample lesson** to replace the editor text, then **Load lesson** to apply it.
+Rows without `@branch` in column 3 use the original v3 flow. Mix branching and conventional rows freely, e.g. three major misconceptions and five simpler vocabulary items. Blank dialogue cells preserve speaker position but are skipped. The editor previews branching and review counts, two-team eligibility and possible authoring mistakes. **Insert tab** adds a literal separator at the selection. Check warnings before loading. A misspelled branch marker still counts as legacy dialogue.
+
+The game tries to save the loaded lesson in this browser. If storage fails, a warning appears. Keep a separate copy using **Export TSV**. To reset the lesson, select **Sample lesson** to replace the editor text, then **Load lesson** to apply it.
 
 ## Keep dataset size manageable
 
 The route choice is local to each fact, not a permanent story state. The car continues on the preferred physical roadway, rather than merging both roads, but the next concept is independent of previous decisions. With 10 branching facts there are 20 local routes, not 1,024 authored story paths. A single shared experiment can be reused with `=`. Do not write different endings for combinations of earlier choices. If you want a narrative, make every concept a stage in a common mission and write conclusions that make sense from either route. Vary which speaker is more accurate. A partially correct claim may need an additional condition or a more complete explanation rather than a simple negation.
 
 For a thought experiment, use a concrete scenario, a counterfactual or a prediction, then a clear scientific outcome. Separate the question from the explanation so the students can predict before seeing the answer. Avoid making the shared conclusion depend on which claim was picked. Use concise sentences to keep narration and captions readable.
+
+## Elevation choices
+
+| Road | Award | Miss chance | Average gain per attempt |
+|---|---:|---:|---:|
+| Low | 5 m | 20% | 4 m |
+| Mid | 10 m | 40% | 6 m |
+| High | 15 m | 60% | 6 m |
+| Max | 20 m | 80% | 4 m |
+
+Each road rolls once. Ordinary descents do not reduce your score. The teacher log distinguishes a weaker hypothesis from an unlucky miss. With car speed Off, the same scoring applies without the driving sequence.
 
 ## Controls
 
@@ -98,11 +115,13 @@ For a thought experiment, use a concrete scenario, a counterfactual or a predict
 | Before claims | 10 seconds by default after the scenario narration; 5/15/20/30 seconds, Manual (teacher advances), or Off (original behavior). Separate from the post-test prediction time. |
 | Think time | 8 seconds by default after the test is read; 4/12/20 seconds or Manual (teacher advances) |
 | Read time / Answer delay | Original definition reading and guessing settings |
-| Float time | Time for term to move to its rank |
+| Float time | Time for term to move to its rank. Off skips the flight. |
+| Graphics | High, Medium and Low cap canvas pixel density at 2×, 1.5× and 1×. Try Low on high-resolution laptops. Text remains sharp. |
+| Replay line | Repeat the current narration or timed words and resume playback without changing the selected route. |
 | Announcer / Reading speed | Narration and word timing |
 | Car speed | Off / Slow / Normal / Fast (Off skips the route animation) |
-| Voices | Choose and preview two distinct voices |
-| Teacher log | Private in-session record of selected narrator and author's preferred claim; open only when not projecting |
+| Voices | Select and preview narrator voices. Local voices only uses timed captions if the device lacks a matching local voice. A missing saved voice also uses captions until you choose a replacement or Auto. |
+| Teacher log | In-session record of round, player, selected narrator, author preference and driving result. Stop projecting before opening. |
 | Load / edit TSV | Paste, import, edit or export TSV |
 
 Click a revealed term to review its definition. Click Next or Play to return to the active stage. The log and elevation total are cleared when restarting or loading a lesson. It is not a grade, and it is not persisted across reloads.
@@ -113,58 +132,3 @@ Click a revealed term to review its definition. Click Next or Play to return to 
 - Browser speech synthesis depends on voices installed/available on the device. Online voices may send the text to the browser's speech provider. Local voices or timed silent captions work without an online AI service. Exact word synchronization depends on speech boundary events.
 - This version is designed for teacher-controlled whole-class use, not simultaneous student devices. No student accounts, network multiplayer, or adaptive AI are included. Two-team mode is local, alternating and teacher-controlled.
 - Long captions scroll. Short statements and experiments work best on a classroom display.
-
-## v5.1 maintenance update
-
-Underscore runs are spoken as “blank” by either narrator, and the car word captions follow the normalized speech. Main captions and TSV text remain unchanged. Rear lights are enlarged and moved behind the body to reduce clipping. No schema changes.
-
-## v5.2 independent thinking update
-
-The new **Before claims** setting is saved locally. During this silent stage the car continues driving at the selected speed, the scenario remains on screen, and students can propose their own explanations before the narrators narrow the discussion to two claims. Next / Right arrow advances to claim 1 immediately; Pause freezes the timer and car. Manual waits indefinitely until the teacher advances. Off skips the stage. No changes to the TSV format. For the best open-ended discussion, write the scenario as a question without revealing the candidate answers.
-
-## v5.3 — Sound and route feedback (historical timing)
-
-- Original synthesized Web Audio effects for starting, decisions, thinking countdowns, jumps, landings, block impacts, answer reveals, fact unlocks, falls, respawns and lesson completion.
-- Quiet optional engine sound; effects are attenuated during narration. Sound settings persist locally.
-- Optional WASTED overlay appears only after the investigation and conclusion, during a fall. No points or facts are lost. Respawn follows after about 2 seconds. Motion Off still bypasses the fall.
-- Sound settings allow disabling effects, changing volume, disabling engine audio, disabling the loss overlay and previewing the unlock chime.
-- No external audio files, API keys, dependencies or TSV changes. Existing browser narrators remain unchanged. Audio requires a browser supporting Web Audio and a user interaction.
-
-## v5.4 — Luck and random driving mishaps (historical; replaced by v5.5)
-
-- The **Miss chance** control sets a probability of 0, 5, 10, 20 (default), 30, 50, 75 or 100% per defensible branch choice, sampled once after its shared conclusion. 100% is useful for testing; 0% restores v5.3 behavior. The setting persists locally.
-- A weaker claim always leads to its existing fall. A preferred claim (or either claim when the author marks `both`) may instead produce a missed landing; the valid road remains intact, but the car drifts off the side of the landing.
-- The WASTED screen distinguishes `BAD LUCK — CLAIM SUPPORTED` from `REROUTING — FOLLOW THE EVIDENCE`. The car respawns on the preferred road, and the fact is unlocked normally. No score or knowledge is lost. The overlay and sound toggles remain independent.
-- Random misses are limited to branch resolutions, not conventional fact rows or ordinary jumps. Car speed Off skips the driving animation. The teacher log records the scientific choice separately from the driving outcome. No TSV changes, multiplayer, or new voice engine.
-
-## v5.5 — Elevation challenge
-
-The old automatic **Miss chance** roll is replaced by a choice of four actual elevated roadways. The elevation challenge occurs only after the evidence and synthesis have finished reading, and before the definition/term review.
-
-| Road | Elevation gain on landing | Miss probability | Success probability |
-|---|---:|---:|---:|
-| 1 — Low | +5 m | 20% | 80% |
-| 2 — Mid | +10 m | 40% | 60% |
-| 3 — High | +15 m | 60% | 40% |
-| 4 — Max | +20 m | 80% | 20% |
-
-- Choose by clicking a card or pressing 1–4. The car approaches the jump and waits for a choice. Each choice rolls once, and unused landing roads disappear when the route resolves. On a successful landing the next stretch of road is raised to the selected height. On a miss the car falls and respawns on the regular road.
-- **Total elevation gained** is cumulative successful bonus ascent, not net altitude above sea level. Ordinary descending stunts do not subtract from it. A miss and a weaker answer add zero; previous elevation is retained. Restart or loading a different lesson resets the score. The teacher log records the chosen route and gain.
-- **WASTED time** is independent of the fall animation, with 3.5 seconds visible by default, selectable 2/3.5/5/7 seconds. Turning WASTED off retains the shorter fall animation. Car speed Off skips animation and still resolves the chosen elevation attempt.
-- Both successful and failed jumps lead to the ordinary term/definition review. Correctness, driving luck, and the verified facts remain separate. No change to TSV schema or voice engine. Multiplayer was added in v6.0.
-
-## v6.0 — Local multiplayer
-
-- Startup mode selection and four selectable color schemes.
-- Alternating turns after completed fact reveals; different facts from one shared shuffled dataset.
-- Persistent two-team scorebug, active-player indicator, independent world state and a shared ranking.
-- Aerial camera handoff, final winner/draw screen, team-aware teacher log.
-- No TSV changes, neural voices, additional dependencies or network service.
-
-## v6.1 — Trophy race
-
-- Recommended or custom elevation target, plus optional one-pass mode.
-- Random omission of surplus facts and randomized starting team.
-- Repeated balanced rounds until the target is reached, shared persistent verified ranks.
-- Trophy on the lowest sufficient landing road; higher-risk alternatives disabled in both mouse and keyboard controls.
-- Four-concept sample TSV and no schema change.

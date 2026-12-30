@@ -46,6 +46,7 @@
         background: #31516c;
       }
       button:focus-visible,
+      select:focus-visible,
       input:focus-visible,
       textarea:focus-visible {
         outline: 3px solid var(--accent);
@@ -69,7 +70,12 @@
         flex-direction: column;
       }
       #stage {
-        --score-width: clamp(144px, 15vw, 220px);
+        /* Keep the captions, ranking and goal in separate tracks in every phase. */
+        display: grid;
+        grid-template-columns: clamp(155px, 22vw, 340px) minmax(0, 1fr) clamp(148px, 16vw, 220px);
+        grid-template-rows: auto minmax(0, 1fr);
+        column-gap: clamp(12px, 1.5vw, 24px);
+        padding-inline: 18px;
         position: relative;
         flex: 1;
         min-height: 0;
@@ -95,9 +101,8 @@
           linear-gradient(90deg, #07162855, transparent 31%);
       }
       #brand {
-        position: absolute;
-        top: 19px;
-        left: 22px;
+        grid-area: 1 / 1;
+        align-self: center;
         font-size: 12px;
         font-weight: 850;
         letter-spacing: 0.17em;
@@ -111,10 +116,9 @@
         color: #59e3ff;
       }
       #topic {
-        position: absolute;
-        top: 14px;
-        left: 24%;
-        right: 12%;
+        grid-area: 1 / 1 / 2 / -1;
+        padding: 13px 12% 15px 20%;
+        align-self: center;
         text-align: center;
         font-size: clamp(19px, 3vw, 42px);
         font-weight: 900;
@@ -125,9 +129,8 @@
         overflow-wrap: anywhere;
       }
       #counter {
-        position: absolute;
-        top: 22px;
-        right: 19px;
+        grid-area: 1 / 3;
+        place-self: center end;
         color: #eaf5ff;
         font-size: 13px;
         font-weight: 800;
@@ -138,11 +141,9 @@
         font-variant-numeric: tabular-nums;
       }
       #rankPanel {
-        position: absolute;
-        left: 18px;
-        top: 65px;
-        bottom: 22px;
-        width: clamp(155px, 22vw, 340px);
+        grid-area: 2 / 1;
+        min-height: 0;
+        margin-bottom: 22px;
         display: flex;
         flex-direction: column;
         gap: 7px;
@@ -247,15 +248,15 @@
         }
       }
       #captionWrap {
-        position: absolute;
-        top: clamp(68px, 14%, 135px);
-        left: 25%;
-        right: calc(var(--score-width) + 30px);
+        grid-area: 2 / 2;
+        align-self: start;
+        min-width: 0;
         display: flex;
         justify-content: center;
         pointer-events: none;
       }
       #caption {
+        min-width: 0;
         max-width: min(100%, 940px);
         width: max-content;
         overflow-wrap: anywhere;
@@ -357,25 +358,32 @@
       }
       #controls {
         display: flex;
-        gap: 9px;
+        gap: 6px;
         align-items: center;
-        flex-wrap: wrap;
         justify-content: center;
+        flex-wrap: wrap;
+        padding: 8px 12px;
         background: #0b1929;
-        padding: 10px 12px;
         border-top: 1px solid #32495e;
         z-index: 2;
       }
-      #controls .group {
-        display: flex;
-        align-items: center;
-        gap: 6px;
+      #controls button {
+        font-size: clamp(13px, 1.25vw, 16px);
+        line-height: 1.35;
+        padding: 8px clamp(7px, 0.9vw, 15px);
       }
-      #controls label {
-        font-size: 12px;
-        color: #bed1e3;
-        font-weight: 650;
-        white-space: nowrap;
+      #play {
+        min-width: 7em;
+      }
+      #next {
+        min-width: 13em;
+      }
+      #modeOpen {
+        margin-left: auto;
+      }
+      #settingsOpen {
+        color: var(--accent);
+        border-color: #42849a;
       }
       select {
         background: #14293d;
@@ -384,24 +392,21 @@
         border-radius: 7px;
         padding: 7px 5px;
       }
-      #controls .sep {
-        height: 25px;
-        border-left: 1px solid #384e64;
-      }
-      @media (min-width: 761px) and (max-width: 1550px) {
-        #controls .sep {
-          display: none;
+      @media (max-width: 980px) {
+        #controls {
+          gap: 4px;
+          padding: 6px;
         }
         #controls button {
-          font-size: 14px;
+          font-size: 12px;
           padding: 7px 5px;
         }
-        #controls select {
-          padding: 6px 1px;
+        #play,
+        #next {
+          min-width: 0;
         }
-        #controls {
-          padding: 7px 5px;
-          column-gap: 5px;
+        #modeOpen {
+          margin-left: 0;
         }
       }
       #editor {
@@ -482,26 +487,22 @@
         display: none;
       }
       @media (max-width: 760px) {
+        #stage {
+          grid-template-columns: 22vw minmax(0, 1fr) max(20vw, 86px);
+          padding-inline: 7px;
+          column-gap: 7px;
+        }
         #brand {
           font-size: 9px;
-          left: 9px;
-          top: 14px;
         }
         #topic {
-          left: 26%;
-          right: 12%;
-          top: 13px;
+          padding: 10px 14% 12px 24%;
         }
         #counter {
-          right: 8px;
-          top: 11px;
           font-size: 10px;
           padding: 5px 7px;
         }
         #rankPanel {
-          left: 7px;
-          top: 48px;
-          width: 24vw;
           gap: 4px;
         }
         #ranks {
@@ -521,11 +522,6 @@
         .rank.empty .name {
           font-size: 10px;
         }
-        #captionWrap {
-          left: 27%;
-          right: calc(var(--score-width) + 14px);
-          top: 65px;
-        }
         #caption {
           padding: 10px 11px;
           border-radius: 10px;
@@ -537,16 +533,6 @@
         #controls button {
           font-size: 11px;
           padding: 6px 8px;
-        }
-        #controls label {
-          font-size: 10px;
-        }
-        #controls select {
-          font-size: 11px;
-          padding: 4px;
-        }
-        #controls .sep {
-          display: none;
         }
         #notice {
           font-size: 9px;
@@ -596,18 +582,6 @@
       #captionTag {
         min-height: 14px;
       }
-      #controls {
-        gap: 7px;
-      }
-      #controls .group {
-        gap: 4px;
-      }
-      #controls label {
-        font-size: 11px;
-      }
-      #controls select {
-        font-size: 12px;
-      }
       #caption #term.inFlight {
         visibility: hidden;
       }
@@ -646,43 +620,107 @@
         font-size: clamp(20px, 2.7vw, 37px);
         margin-top: 6px;
       }
-      #voiceEditor {
-        width: min(690px, 94vw);
+      #settingsEditor {
+        width: min(630px, 94vw);
+        /* Hold the section buttons still when the current section changes height. */
+        margin: max(4dvh, 50dvh - 270px) auto auto;
+        padding: 20px;
         background: #112338;
-        color: white;
+        color: #eff8ff;
         border: 1px solid #52728d;
-        border-radius: 15px;
-        padding: 22px;
-        max-height: 90vh;
+        border-radius: 16px;
+        max-height: min(92dvh, 50dvh + 245px);
         overflow: auto;
+        font-size: 14px;
       }
-      #voiceEditor::backdrop {
+      #settingsEditor::backdrop {
         background: #041121bb;
         backdrop-filter: blur(4px);
       }
-      #voiceEditor h2 {
-        margin: 0 0 8px;
-      }
-      #voiceEditor p {
-        color: #bcd0e3;
-        font-size: 14px;
-        line-height: 1.4;
-      }
-      .voiceRow {
+      #settingsEditor header {
         display: flex;
         align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
+        justify-content: space-between;
+      }
+      #settingsEditor h2 {
+        margin: 0;
+        font-size: 22px;
+      }
+      #settingsEditor p {
+        color: #bcd0e3;
+        line-height: 1.4;
+        margin: 8px 0;
+      }
+      #settingsSections {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
         margin: 14px 0;
+        border-radius: 10px;
+        background: #091a2b;
       }
-      .voiceRow label {
-        width: 100%;
-        font-weight: 750;
+      #settingsSections button {
+        flex: 1;
+        color: #bcd0e3;
+        background: transparent;
+        border-color: transparent;
+        padding: 7px;
+        border-radius: 7px;
       }
-      .voiceRow select {
+      #settingsSections button:hover {
+        color: white;
+      }
+      #settingsSections button[aria-pressed='true'] {
+        color: var(--accent);
+        border-color: #42849a;
+        background: #183d55;
+      }
+      .settingsGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+        gap: 10px 22px;
+      }
+      .group,
+      .voiceRow {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+      }
+      .group select {
+        min-width: 7em;
+      }
+      #settingsEditor select {
+        font-weight: 500;
+      }
+      .voiceRow {
+        margin-top: 12px;
+      }
+      .voiceRow select,
+      .group input {
         flex: 1;
         min-width: 0;
-        max-width: 100%;
+        accent-color: var(--accent);
+      }
+      .group output {
+        min-width: 3em;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      #settingsEditor hr {
+        margin: 16px 0;
+        border: none;
+        border-top: 1px solid #36516b;
+      }
+      #settingsEditor input[type='checkbox'] {
+        accent-color: var(--accent);
+      }
+      #settingsEditor #packStatus {
+        color: var(--accent);
+      }
+      #soundPanel p {
+        margin: 16px 0;
       }
 
       #choiceBox {
@@ -731,9 +769,6 @@
       }
       #caption.branching #captionTag {
         color: #315a76;
-      }
-      #captionWrap.choosing {
-        top: clamp(58px, 9%, 80px);
       }
       #caption.choosing {
         padding: 10px 17px 11px;
@@ -865,23 +900,10 @@
         letter-spacing: 0.08em;
         margin-top: 15px;
       }
-      #soundEditor input[type='range'] {
-        width: min(240px, 50vw);
-        accent-color: #44a9e5;
-      }
-      #soundEditor .voiceRow {
-        margin: 12px 0;
-      }
-      #soundEditor select {
-        min-width: 115px;
-      }
-
       #elevationPanel {
-        position: absolute;
-        right: 18px;
-        top: 66px;
-        z-index: 7;
-        width: var(--score-width);
+        grid-area: 2 / 3;
+        align-self: start;
+        min-width: 0;
         padding: 10px 14px;
         text-align: right;
         background: #0a223be8;
@@ -910,10 +932,6 @@
         font-weight: 800;
         color: #fff;
         min-height: 16px;
-      }
-      #captionWrap.riskChoosing {
-        top: clamp(60px, 9%, 90px);
-        left: 25%;
       }
       #caption.riskChoosing {
         padding: 9px 12px 11px;
@@ -957,8 +975,6 @@
       }
       @media (max-width: 760px) {
         #elevationPanel {
-          right: 7px;
-          top: 44px;
           padding: 5px 7px;
           min-width: 0;
         }
@@ -971,9 +987,6 @@
         }
         #elevationChange {
           font-size: 9px;
-        }
-        #captionWrap.riskChoosing {
-          left: 25%;
         }
         #caption.riskChoosing #choiceBox {
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1115,9 +1128,6 @@
         display: none;
       }
       @media (max-width: 760px) {
-        #stage {
-          --score-width: 20vw;
-        }
         #elevationPanel.multi {
           padding: 4px;
         }
@@ -1195,7 +1205,7 @@
         <div id="topic"></div>
         <div id="counter"></div>
         <aside id="elevationPanel" aria-label="Total elevation gained">
-          <small>TOTAL ELEVATION GAINED</small>
+          <small>ELEVATION GAINED</small>
           <div id="elevationTotal" aria-live="polite">0 m</div>
           <div id="elevationChange"></div>
           <div id="teamScores" hidden></div>
@@ -1239,122 +1249,9 @@
         <button id="replay" title="Repeat the current spoken line">Replay line</button>
         <button id="restart" title="Clear ranks and reshuffle">↻ Restart</button>
         <button id="modeOpen" title="Choose single-player or two teams; starts a new run">
-          Game mode ⚙
+          Game mode
         </button>
-        <span class="sep"></span>
-        <div class="group">
-          <label
-            for="duration"
-            title="Minimum time to read the definition before the answer delay begins"
-          >
-            Read time
-          </label>
-          <select id="duration">
-            <option value="3">3 sec</option>
-            <option value="5" selected>5 sec</option>
-            <option value="8">8 sec</option>
-            <option value="12">12 sec</option>
-            <option value="16">16 sec</option>
-            <option value="20">20 sec</option>
-            <option value="30">30 sec</option>
-            <option value="0">Manual</option>
-          </select>
-        </div>
-        <div class="group">
-          <label for="delay">Answer delay</label>
-          <select id="delay">
-            <option value="0">0 sec</option>
-            <option value="2">2 sec</option>
-            <option value="3" selected>3 sec</option>
-            <option value="5">5 sec</option>
-            <option value="8">8 sec</option>
-            <option value="12">12 sec</option>
-            <option value="20">20 sec</option>
-          </select>
-        </div>
-        <div class="group">
-          <label for="flightTime">Float time</label>
-          <select id="flightTime">
-            <option value="0">Off</option>
-            <option value="1.5">1.5 sec</option>
-            <option value="2.5" selected>2.5 sec</option>
-            <option value="4">4 sec</option>
-            <option value="6">6 sec</option>
-          </select>
-        </div>
-        <div class="group">
-          <label for="voice">Announcer</label>
-          <select id="voice">
-            <option value="1" selected>On</option>
-            <option value="0">Off</option>
-          </select>
-        </div>
-        <div class="group">
-          <label for="speechRate">Reading speed</label>
-          <select id="speechRate">
-            <option value="0.75">Slow</option>
-            <option value="0.95" selected>Normal</option>
-            <option value="1.15">Fast</option>
-          </select>
-        </div>
-        <div class="group">
-          <label for="graphics">Graphics</label>
-          <select id="graphics" title="Limit canvas resolution on high-density displays">
-            <option value="2">High</option>
-            <option value="1.5">Medium</option>
-            <option value="1">Low</option>
-          </select>
-        </div>
-        <div class="group">
-          <label for="motion">Car speed</label>
-          <select id="motion">
-            <option value="0">Off</option>
-            <option value="0.55">Slow</option>
-            <option value="1" selected>Normal</option>
-            <option value="1.5">Fast</option>
-          </select>
-        </div>
-        <div class="group">
-          <label
-            for="openThinkTime"
-            title="Independent thinking after the scenario, before either narrator gives an opinion"
-          >
-            Before claims
-          </label>
-          <select id="openThinkTime">
-            <option value="-1">Off</option>
-            <option value="0">Manual</option>
-            <option value="5">5 sec</option>
-            <option value="10" selected>10 sec</option>
-            <option value="15">15 sec</option>
-            <option value="20">20 sec</option>
-            <option value="30">30 sec</option>
-          </select>
-        </div>
-        <div class="group">
-          <label for="thinkTime" title="Prediction time after the thought experiment is read">
-            Think time
-          </label>
-          <select id="thinkTime">
-            <option value="0">Manual</option>
-            <option value="4">4 sec</option>
-            <option value="8" selected>8 sec</option>
-            <option value="12">12 sec</option>
-            <option value="20">20 sec</option>
-          </select>
-        </div>
-        <div class="group">
-          <label for="wastedTime" title="Time WASTED remains on screen">WASTED time</label>
-          <select id="wastedTime">
-            <option value="2">2 sec</option>
-            <option value="3.5" selected>3.5 sec</option>
-            <option value="5">5 sec</option>
-            <option value="7">7 sec</option>
-          </select>
-        </div>
-        <span class="sep"></span>
-        <button id="voiceSettings">Voices ⚙</button>
-        <button id="soundSettings">Sound ⚙</button>
+        <button id="settingsOpen" aria-haspopup="dialog">Settings</button>
         <button id="edit">Load / edit TSV</button>
         <button id="logOpen" title="Teacher only — do not open while projecting">
           Teacher log
@@ -1449,77 +1346,214 @@
         fullscreen · H = hide/show controls.
       </p>
     </dialog>
-    <dialog id="voiceEditor">
-      <h2>Narrator voices</h2>
-      <p>Recorded lines play first. Missing recordings use the browser voices below.</p>
-      <label>Load ElevenLabs pack <input type="file" id="voicePack" accept=".json" /></label>
-      <button id="clearPack">Remove recordings</button>
-      <p id="packStatus" role="status"></p>
-      <label>
-        <input type="checkbox" id="localOnly" />
-        Local voices only. Use timed words if unavailable.
-      </label>
-      <p>
-        Pick two different English voices, or use automatic selection. Either narrator can make the
-        stronger claim. The two voices have different pitch and pace.
-      </p>
-      <div class="voiceRow">
-        <label for="voice1">Narrator 1</label>
-        <select id="voice1"></select>
-        <button id="test1">Preview</button>
+    <dialog id="settingsEditor" aria-labelledby="settingsHeading">
+      <header>
+        <h2 id="settingsHeading">Settings</h2>
+        <button class="primary" id="settingsDone">Done</button>
+      </header>
+      <div id="settingsSections" role="group" aria-label="Settings sections">
+        <button aria-pressed="true" aria-controls="playbackPanel">Playback</button>
+        <button id="voiceSettings" aria-pressed="false" aria-controls="voicePanel">Voices</button>
+        <button id="soundSettings" aria-pressed="false" aria-controls="soundPanel">Sound</button>
       </div>
-      <div class="voiceRow">
-        <label for="voice2">Narrator 2</label>
-        <select id="voice2"></select>
-        <button id="test2">Preview</button>
-      </div>
-      <p id="voiceInfo"></p>
-      <p>
-        Voices marked online may send the spoken lesson text to your browser's speech provider and
-        need internet access. Choose local voices for offline use.
-      </p>
-      <button id="closeVoices" class="primary">Done</button>
-    </dialog>
-    <dialog id="soundEditor">
-      <h2>Sound effects</h2>
-      <p>
-        Original synthesized game sounds. No downloads or internet required. Narration has a
-        separate control.
-      </p>
-      <div class="voiceRow">
-        <label for="sfxEnabled">Effects</label>
-        <select id="sfxEnabled">
-          <option value="1">On</option>
-          <option value="0">Off</option>
-        </select>
-      </div>
-      <div class="voiceRow">
-        <label for="sfxVolume">Effects volume</label>
-        <input id="sfxVolume" type="range" min="0" max="100" step="5" />
-        <output id="sfxVolLabel"></output>
-      </div>
-      <div class="voiceRow">
-        <label for="engineEnabled">Quiet engine</label>
-        <select id="engineEnabled">
-          <option value="1">On</option>
-          <option value="0">Off</option>
-        </select>
-      </div>
-      <div class="voiceRow">
-        <label for="wastedEnabled">WASTED overlay</label>
-        <select id="wastedEnabled">
-          <option value="1">On</option>
-          <option value="0">Off</option>
-        </select>
-      </div>
-      <p>
-        Effects are reduced during speech. The loss overlay is only shown after the investigation
-        and conclusion, on a weaker route or after a random driving mishap. The subtitle
-        distinguishes the two.
-      </p>
-      <button id="sfxPreview">Preview effects</button>
-      <button id="closeSound" class="primary">Done</button>
-      <p id="soundInfo" role="status"></p>
+      <section id="playbackPanel">
+        <div class="settingsGrid">
+          <div class="group">
+            <label
+              for="openThinkTime"
+              title="Independent thinking after the scenario, before either narrator gives an opinion"
+            >
+              Before claims
+            </label>
+            <select id="openThinkTime">
+              <option value="-1">Off</option>
+              <option value="0">Manual</option>
+              <option value="5">5 sec</option>
+              <option value="10" selected>10 sec</option>
+              <option value="15">15 sec</option>
+              <option value="20">20 sec</option>
+              <option value="30">30 sec</option>
+            </select>
+          </div>
+          <div class="group">
+            <label for="thinkTime" title="Prediction time after the thought experiment is read">
+              Think time
+            </label>
+            <select id="thinkTime">
+              <option value="0">Manual</option>
+              <option value="4">4 sec</option>
+              <option value="8" selected>8 sec</option>
+              <option value="12">12 sec</option>
+              <option value="20">20 sec</option>
+            </select>
+          </div>
+          <div class="group">
+            <label
+              for="duration"
+              title="Minimum time to read the definition before the answer delay begins"
+            >
+              Read time
+            </label>
+            <select id="duration">
+              <option value="3">3 sec</option>
+              <option value="5" selected>5 sec</option>
+              <option value="8">8 sec</option>
+              <option value="12">12 sec</option>
+              <option value="16">16 sec</option>
+              <option value="20">20 sec</option>
+              <option value="30">30 sec</option>
+              <option value="0">Manual</option>
+            </select>
+          </div>
+          <div class="group">
+            <label for="delay">Answer delay</label>
+            <select id="delay">
+              <option value="0">0 sec</option>
+              <option value="2">2 sec</option>
+              <option value="3" selected>3 sec</option>
+              <option value="5">5 sec</option>
+              <option value="8">8 sec</option>
+              <option value="12">12 sec</option>
+              <option value="20">20 sec</option>
+            </select>
+          </div>
+          <div class="group">
+            <label for="flightTime">Float time</label>
+            <select id="flightTime">
+              <option value="0">Off</option>
+              <option value="1.5">1.5 sec</option>
+              <option value="2.5" selected>2.5 sec</option>
+              <option value="4">4 sec</option>
+              <option value="6">6 sec</option>
+            </select>
+          </div>
+          <div class="group">
+            <label for="wastedTime" title="Time WASTED remains on screen">WASTED time</label>
+            <select id="wastedTime">
+              <option value="2">2 sec</option>
+              <option value="3.5" selected>3.5 sec</option>
+              <option value="5">5 sec</option>
+              <option value="7">7 sec</option>
+            </select>
+          </div>
+        </div>
+        <hr />
+        <div class="settingsGrid">
+          <div class="group">
+            <label for="motion">Car speed</label>
+            <select id="motion">
+              <option value="0">Off</option>
+              <option value="0.55">Slow</option>
+              <option value="1" selected>Normal</option>
+              <option value="1.5">Fast</option>
+            </select>
+          </div>
+          <div class="group">
+            <label for="graphics">Graphics</label>
+            <select id="graphics" title="Limit canvas resolution on high-density displays">
+              <option value="2">High</option>
+              <option value="1.5">Medium</option>
+              <option value="1">Low</option>
+            </select>
+          </div>
+        </div>
+      </section>
+      <section id="voicePanel" hidden>
+        <div class="settingsGrid">
+          <div class="group">
+            <label for="voice">Announcer</label>
+            <select id="voice">
+              <option value="1" selected>On</option>
+              <option value="0">Off</option>
+            </select>
+          </div>
+          <div class="group">
+            <label for="speechRate">Reading speed</label>
+            <select id="speechRate">
+              <option value="0.75">Slow</option>
+              <option value="0.95" selected>Normal</option>
+              <option value="1.15">Fast</option>
+            </select>
+          </div>
+        </div>
+        <hr />
+        <div class="voiceRow">
+          <button id="loadPack">Load ElevenLabs pack</button>
+          <input type="file" id="voicePack" accept=".json" hidden />
+          <button id="clearPack">Remove recordings</button>
+        </div>
+        <p id="packStatus" role="status"></p>
+        <p>Choose your lesson’s .voices.json file. Missing lines use the browser voices below.</p>
+        <hr />
+        <label>
+          <input type="checkbox" id="localOnly" />
+          Local voices only
+        </label>
+        <div class="voiceRow">
+          <label for="voice1">Narrator 1</label>
+          <select id="voice1"></select>
+          <button id="test1">Preview</button>
+        </div>
+        <div class="voiceRow">
+          <label for="voice2">Narrator 2</label>
+          <select id="voice2"></select>
+          <button id="test2">Preview</button>
+        </div>
+        <p id="voiceInfo"></p>
+        <p>
+          Online voices may send text to your browser’s speech provider. Local voices work offline
+          and fall back to timed words.
+        </p>
+      </section>
+      <section id="soundPanel" hidden>
+        <div class="settingsGrid">
+          <div class="group">
+            <label for="musicEnabled">Background music</label>
+            <select id="musicEnabled">
+              <option value="0">Off</option>
+              <option value="1">On</option>
+            </select>
+          </div>
+          <div class="group">
+            <label for="musicVolume">Music volume</label>
+            <input id="musicVolume" type="range" min="0" max="100" step="5" />
+            <output id="musicVolLabel" for="musicVolume"></output>
+          </div>
+        </div>
+        <p>Music softens during narration and pauses with the game.</p>
+        <hr />
+        <div class="settingsGrid">
+          <div class="group">
+            <label for="sfxEnabled">Effects</label>
+            <select id="sfxEnabled">
+              <option value="1">On</option>
+              <option value="0">Off</option>
+            </select>
+          </div>
+          <div class="group">
+            <label for="sfxVolume">Effects volume</label>
+            <input id="sfxVolume" type="range" min="0" max="100" step="5" />
+            <output id="sfxVolLabel" for="sfxVolume"></output>
+          </div>
+          <div class="group">
+            <label for="engineEnabled">Quiet engine</label>
+            <select id="engineEnabled">
+              <option value="1">On</option>
+              <option value="0">Off</option>
+            </select>
+          </div>
+          <div class="group">
+            <label for="wastedEnabled">WASTED overlay</label>
+            <select id="wastedEnabled">
+              <option value="1">On</option>
+              <option value="0">Off</option>
+            </select>
+          </div>
+        </div>
+        <p>Effects and music work offline. Adjust narration separately under Voices.</p>
+        <button id="sfxPreview">Preview effects</button>
+        <p id="soundInfo" role="status"></p>
+      </section>
     </dialog>
     <dialog id="routeLog">
       <h2>Teacher route log</h2>
@@ -1543,7 +1577,9 @@
       <p id="logEmpty"></p>
       <button id="logClose" class="primary">Close</button>
     </dialog>
-    <script type="application/json" id="embeddedPack">[]</script>
+    <script type="application/json" id="embeddedLesson">
+      null
+    </script>
     <script>
       'use strict';
       const $ = (id) => document.getElementById(id);
@@ -1633,9 +1669,10 @@
         }
         return a;
       }
+      const bundledLesson = JSON.parse($('embeddedLesson').textContent);
       let source = SAMPLE;
       try {
-        source = localStorage.getItem('factDropTSV') || SAMPLE;
+        source = bundledLesson?.tsv || localStorage.getItem('factDropTSV') || SAMPLE;
         parseTSV(source);
       } catch {
         source = SAMPLE;
@@ -1991,23 +2028,24 @@
         wordSpeaker = 2;
       const synth = window.speechSynthesis;
       // Small Web Audio synthesizer: no copyrighted sound clips or external assets.
-      let sfxEnabled = pref('SfxEnabled', 1, [0, 1]),
-        sfxVolume = pref(
-          'SfxVolume',
-          35,
-          Array.from({ length: 21 }, (_, i) => i * 5),
-        ),
+      const volumeSteps = Array.from({ length: 21 }, (_, i) => i * 5);
+      let musicEnabled = pref('MusicEnabled', 0, [0, 1]),
+        musicVolume = pref('MusicVolume', 30, volumeSteps),
+        sfxEnabled = pref('SfxEnabled', 1, [0, 1]),
+        sfxVolume = pref('SfxVolume', 35, volumeSteps),
         engineEnabled = pref('EngineEnabled', 1, [0, 1]),
         wastedEnabled = pref('WastedEnabled', 1, [0, 1]);
       let audioCtx = null,
         audioMaster = null,
+        musicGain = null,
         engineOsc = null,
         engineGain = null,
         noiseBuffer = null,
-        soundWasPlaying = false,
         lastTimerTick = '',
         lossVisible = false;
       for (const [id, val] of Object.entries({
+        musicEnabled,
+        musicVolume,
         sfxEnabled,
         sfxVolume,
         engineEnabled,
@@ -2015,19 +2053,23 @@
       }))
         $(id).value = val;
       $('sfxVolLabel').textContent = sfxVolume + '%';
+      $('musicVolLabel').textContent = musicVolume + '%';
       function unlockAudio() {
-        if (!sfxEnabled) return;
+        if (!sfxEnabled && !musicEnabled) return;
         try {
           if (!audioCtx) {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return;
             audioCtx = new AC();
             audioMaster = audioCtx.createGain();
-            audioMaster.gain.value = sfxVolume / 100;
+            audioMaster.gain.value = sfxEnabled ? sfxVolume / 100 : 0;
+            musicGain = audioCtx.createGain();
+            musicGain.gain.value = 0;
             const limiter = audioCtx.createDynamicsCompressor();
             limiter.threshold.value = -18;
             limiter.ratio.value = 5;
             audioMaster.connect(limiter);
+            musicGain.connect(limiter);
             limiter.connect(audioCtx.destination);
             engineOsc = audioCtx.createOscillator();
             engineOsc.type = 'triangle';
@@ -2048,7 +2090,7 @@
           if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         } catch {}
       }
-      function tone(freq, end, dur, amp, type = 'sine', offset = 0) {
+      function tone(freq, end, dur, amp, type = 'sine', offset = 0, bus = audioMaster) {
         if (!audioCtx || !audioMaster) return;
         const t = audioCtx.currentTime + offset,
           o = audioCtx.createOscillator(),
@@ -2060,7 +2102,7 @@
         g.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp), t + 0.012);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         o.connect(g);
-        g.connect(audioMaster);
+        g.connect(bus);
         o.start(t);
         o.stop(t + dur + 0.02);
       }
@@ -2156,7 +2198,66 @@
         el.hidden = !on;
         el.classList.toggle('show', on);
       }
+      // Original eight-bar loop. Each bar has a bass note and eight plucked eighth notes.
+      // Zero is a rest. Schedule just ahead of the picture using the audio clock.
+      const musicBars = [
+        [38, [66, 0, 69, 73, 0, 64, 69, 0]],
+        [43, [0, 71, 69, 0, 66, 0, 62, 0]],
+        [35, [62, 66, 0, 69, 0, 73, 71, 0]],
+        [40, [67, 0, 66, 0, 0, 62, 64, 0]],
+        [43, [71, 0, 74, 0, 69, 71, 0, 66]],
+        [38, [0, 69, 64, 0, 66, 0, 62, 0]],
+        [40, [64, 0, 67, 71, 0, 69, 0, 62]],
+        [33, [64, 0, 0, 71, 69, 0, 0, 0]],
+      ];
+      let musicStep = 0,
+        nextNote = 0,
+        musicLevel = 0;
+      function musicNote(pitch, duration, level, offset) {
+        const hz = 440 * 2 ** ((pitch - 69) / 12);
+        tone(hz, hz, duration, level, 'sine', offset, musicGain);
+      }
+      function musicFrame() {
+        if (!musicGain || audioCtx.state !== 'running') return;
+        const active =
+          musicEnabled &&
+          playing &&
+          !document.hidden &&
+          !['ready', 'done', 'review'].includes(phase);
+        const duck = voice && read && !read.done ? 0.22 : 1;
+        const level = active ? (musicVolume / 100) * duck : 0;
+        const now = audioCtx.currentTime;
+        if (musicLevel !== level) {
+          musicGain.gain.setTargetAtTime(level, now, level > musicLevel ? 0.15 : 0.028);
+          musicLevel = level;
+        }
+        if (!level) return;
+        // A pause or a slow frame must never cause a burst of catch-up notes.
+        nextNote = Math.max(nextNote, now);
+        if (nextNote > now + 0.12) return;
+        const [bass, melody] = musicBars[Math.floor(musicStep / 8)];
+        const beat = musicStep % 8;
+        const offset = nextNote - now;
+        if (!beat) musicNote(bass, 2.4, 0.18, offset);
+        if (beat === 5) musicNote(bass + 7, 0.95, 0.09, offset);
+        if (melody[beat]) musicNote(melody[beat], 1.25, 0.105, offset);
+        musicStep = (musicStep + 1) % (8 * musicBars.length);
+        nextNote += 60 / 88 / 2;
+      }
+      document.addEventListener('visibilitychange', musicFrame);
+      $('musicEnabled').onchange = () => {
+        musicEnabled = +$('musicEnabled').value;
+        savePref('MusicEnabled', musicEnabled);
+        unlockAudio();
+        $('soundInfo').textContent = musicEnabled && !musicGain ? 'Web Audio unavailable.' : '';
+      };
+      $('musicVolume').oninput = () => {
+        musicVolume = +$('musicVolume').value;
+        $('musicVolLabel').textContent = musicVolume + '%';
+        savePref('MusicVolume', musicVolume);
+      };
       function soundFrame(oldZ) {
+        musicFrame();
         const activeDrive = playing && motion > 0 && !['branchFall', 'riskJump'].includes(phase);
         if (engineGain && audioCtx) {
           const duck = read && !read.done && voice ? 0.26 : 1;
@@ -2207,23 +2308,6 @@
           }
         }
       }
-      $('soundSettings').onclick = () => {
-        unlockAudio();
-        soundWasPlaying = playing;
-        pauseReading();
-        playing = false;
-        updateControls();
-        $('soundEditor').showModal();
-      };
-      $('closeSound').onclick = () => $('soundEditor').close();
-      $('soundEditor').addEventListener('close', () => {
-        if (soundWasPlaying) {
-          playing = true;
-          resumeReading();
-        }
-        soundWasPlaying = false;
-        updateControls();
-      });
       $('sfxEnabled').onchange = () => {
         sfxEnabled = +$('sfxEnabled').value;
         savePref('SfxEnabled', sfxEnabled);
@@ -2381,25 +2465,40 @@
             : 'No named English voices detected yet. The browser default may still work; otherwise timed captions are used.';
       }
       if (synth?.addEventListener) synth.addEventListener('voiceschanged', refreshVoices);
-      let voiceWasPlaying = false;
-      function openVoiceEditor() {
-        voiceWasPlaying = playing;
+      let settingsWasPlaying = false;
+      $('settingsOpen').onclick = () => {
+        settingsWasPlaying = playing;
         pauseReading();
         playing = false;
         updateControls();
         refreshVoices();
-        $('voiceEditor').showModal();
+        $('settingsEditor').showModal();
+      };
+      const sections = $('settingsSections').querySelectorAll('button');
+      for (const button of sections) {
+        button.onclick = () => {
+          cancelSpeech();
+          for (const item of sections) {
+            item.setAttribute('aria-pressed', item === button);
+            $(item.getAttribute('aria-controls')).hidden = item !== button;
+          }
+        };
       }
-      $('voiceSettings').onclick = openVoiceEditor;
-      $('closeVoices').onclick = () => $('voiceEditor').close();
-      $('voiceEditor').addEventListener('close', () => {
+      // Restore playback in this gesture. A queued close event can cancel a new line.
+      function closeSettings() {
+        $('settingsEditor').close();
         cancelSpeech();
-        if (voiceWasPlaying) {
+        if (settingsWasPlaying) {
           playing = true;
           resumeReading();
         }
-        voiceWasPlaying = false;
+        settingsWasPlaying = false;
         updateControls();
+      }
+      $('settingsDone').onclick = closeSettings;
+      $('settingsEditor').addEventListener('cancel', (event) => {
+        event.preventDefault();
+        closeSettings();
       });
       for (let i = 0; i < 2; i++) {
         const n = i + 1;
@@ -2444,26 +2543,40 @@
       let recordings = new Map();
       let playerAudio = null;
       function loadRecordings(clips) {
+        if (!Array.isArray(clips)) throw Error('Expected a list of recordings');
         const next = new Map();
-        for (const {speaker,text,starts,audio} of clips) {
-          if (![1,2].includes(speaker) || typeof text !== 'string' ||
-              typeof audio !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(audio) ||
-              !Array.isArray(starts) || starts.length !== text.match(/\S+/g)?.length ||
-              !starts.every((t,i)=>Number.isFinite(t) && t>=0 && (!i || t>=starts[i-1])))
+        for (const { speaker, text, starts, audio } of clips) {
+          const key = speaker + ':' + text;
+          if (
+            next.has(key) ||
+            ![1, 2].includes(speaker) ||
+            typeof text !== 'string' ||
+            typeof audio !== 'string' ||
+            audio.length % 4 !== 0 ||
+            !/^[A-Za-z0-9+/]+={0,2}$/.test(audio) ||
+            !Array.isArray(starts) ||
+            starts.length !== text.match(/\S+/g)?.length ||
+            !starts.every((t, i) => Number.isFinite(t) && t >= 0 && (!i || t >= starts[i - 1]))
+          )
             throw Error('Invalid voice pack');
-          next.set(speaker + ':' + text, {starts,audio});
+          next.set(key, { starts, audio });
         }
         recordings = next;
-        $('packStatus').textContent = next.size + ' recordings loaded for this session.';
+        $('packStatus').textContent = next.size
+          ? next.size + (next.size === 1 ? ' recording loaded.' : ' recordings loaded.')
+          : 'No recordings loaded.';
         $('clearPack').disabled = !next.size;
       }
-      loadRecordings(JSON.parse($('embeddedPack').textContent));
+      loadRecordings(bundledLesson?.clips ?? []);
+      $('loadPack').onclick = () => $('voicePack').click();
       $('clearPack').onclick = () => loadRecordings([]);
       $('voicePack').onchange = async (event) => {
         const file = event.target.files[0];
         if (!file) return;
         try {
-          loadRecordings(JSON.parse(await file.text()));
+          const clips = JSON.parse(await file.text());
+          if (!clips?.length) throw Error('Empty voice pack');
+          loadRecordings(clips);
         } catch {
           $('packStatus').textContent = 'Invalid voice pack. Previous selection retained.';
         }
@@ -2478,11 +2591,11 @@
         r.clock = 0;
         r.lastTime = -1;
         audio.playbackRate = speechRate / 0.95;
-        if (r.resumeAt || r.index) audio.currentTime = r.resumeAt ?? clip.starts[r.index];
+        if (r.index || r.resumeAt) audio.currentTime = r.resumeAt ?? clip.starts[r.index];
+        r.resumeAt = null;
         const fallback = () => {
           if (playerAudio !== audio) return;
           cancelSpeech();
-          r.resumeAt = null;
           r.mode = 'estimated';
           startVoice(true);
         };
@@ -2640,7 +2753,7 @@
             playerAudio.onerror();
             return;
           }
-          while (r.starts[r.index+1] <= time) r.index++;
+          while (r.starts[r.index + 1] <= time) r.index++;
           setWord(r.words[r.index].text);
           return;
         }
@@ -2683,14 +2796,16 @@
         }
       }
       function pauseReading() {
-        if (read && !read.done && ['voice','recorded'].includes(read.mode)) {
+        if (read && !read.done && ['voice', 'recorded'].includes(read.mode)) {
           read.resumeAt = playerAudio?.currentTime;
           cancelSpeech();
           read.mode = 'estimated';
         }
       }
       function resumeReading() {
-        if (read && !read.done && voice) startVoice();
+        if (!read || read.done) return;
+        if (voice) startVoice();
+        else read.resumeAt = null;
       }
 
       // Shared ranking, captions and teacher controls
@@ -2731,7 +2846,6 @@
         $('choiceBox').hidden = true;
         $('choiceBox').replaceChildren();
         $('caption').classList.remove('branching', 'choosing', 'riskChoosing');
-        $('captionWrap').classList.remove('choosing', 'riskChoosing');
         const c = $('caption');
         c.classList.remove('hide', 'enter');
         $('captionTag').textContent = tag;
@@ -2930,7 +3044,6 @@
         $('caption').classList.add('branching');
         if (phase === 'branchChoice') {
           $('caption').classList.add('choosing');
-          $('captionWrap').classList.add('choosing');
           const box = $('choiceBox');
           box.hidden = false;
           branchSideOrder.forEach((claim, side) => {
@@ -3087,7 +3200,6 @@
             : 'Higher roads give more elevation. Choose your risk.',
         );
         $('caption').classList.add('riskChoosing');
-        $('captionWrap').classList.add('riskChoosing');
         const box = $('choiceBox');
         box.hidden = false;
         RISK_LEVELS.forEach((r, i) => {
@@ -3125,7 +3237,6 @@
         elapsed = 0;
         sfx('select');
         $('caption').classList.add('hide');
-        $('captionWrap').classList.remove('riskChoosing');
         $('notice').textContent =
           `ROAD ${i + 1} · +${r.gain} m · ${Math.round(r.fail * 100)}% MISS CHANCE`;
         const result = routeHistory.at(-1);
@@ -3656,7 +3767,10 @@
       $('speechRate').onchange = () => {
         speechRate = +$('speechRate').value;
         savePref('SpeechRate', speechRate);
-        if (playerAudio) { playerAudio.playbackRate = speechRate / 0.95; return; }
+        if (playerAudio) {
+          playerAudio.playbackRate = speechRate / 0.95;
+          return;
+        }
         if (playing && voice) resumeReading();
       };
       // Teacher tools and lesson storage. Warn without rejecting legacy dialogue.
@@ -3811,14 +3925,7 @@
         $('full').textContent = document.fullscreenElement ? '⛶ Exit fullscreen' : '⛶ Fullscreen';
       });
       document.addEventListener('keydown', (e) => {
-        if (
-          $('modeEditor').open ||
-          $('editor').open ||
-          $('voiceEditor').open ||
-          $('routeLog').open ||
-          $('soundEditor').open ||
-          e.target.matches('input,textarea,select')
-        )
+        if (document.querySelector('dialog[open]') || e.target.matches('input,textarea,select'))
           return;
         if (
           e.repeat &&
@@ -4847,7 +4954,7 @@
       }
 
       // Startup and animation clock
-      for (const id of ['editor', 'voiceEditor', 'routeLog', 'soundEditor', 'modeEditor'])
+      for (const id of ['editor', 'settingsEditor', 'routeLog', 'modeEditor'])
         $('app').append($(id));
       reset();
       openMode();

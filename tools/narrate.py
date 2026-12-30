@@ -14,6 +14,22 @@ OUT = ROOT / 'narration'
 MODEL = 'eleven_multilingual_v2'
 
 
+def lesson_template():
+    """Locate the empty JSON slot before making any paid requests."""
+    html = (ROOT / 'index.html').read_text(encoding='utf8')
+    slot = r'(<script type="application/json" id="embeddedLesson">)\s*null\s*(</script>)'
+    parts = re.split(slot, html)
+    if len(parts) != 4:
+        raise ValueError('Expected exactly one empty embeddedLesson in index.html')
+    return parts[0] + parts[1], parts[2] + parts[3]
+
+
+def standalone(template, tsv, clips):
+    # A literal </script> in teacher-provided text must not close the JSON block.
+    data = json.dumps(dict(tsv=tsv, clips=clips)).replace('<', '\\u003c')
+    return template[0] + data + template[1]
+
+
 def lines(tsv):
     rows = [line for line in tsv.lstrip('\ufeff').splitlines() if line.strip()]
     if not 2 <= len(rows) <= 41 or '\t' in rows[0].strip():
@@ -34,6 +50,16 @@ def lines(tsv):
         for i, text in enumerate(extra):
             if text:
                 yield i % 2 + 1, text
+
+
+def narration_text(text):
+    """Match the game's pronunciation of fill-in-the-blank prompts."""
+    def blank(match):
+        left = text[match.start() - 1:match.start()]
+        right = text[match.end():match.end() + 1]
+        return (' ' if left.isalnum() else '') + 'blank' + (' ' if right.isalnum() else '')
+
+    return re.sub(r'_+', blank, text)
 
 
 def record(voice, text):
@@ -64,17 +90,17 @@ def record(voice, text):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('lesson', type=Path, nargs='?', default=ROOT/'datasets/short_sample.tsv')
-    parser.add_argument('--alice', '--voice1', default='Xb7hH8MSUJpSbSDYk0k2')
-    parser.add_argument('--george', '--voice2', default='JBFqnCBsd6RMkjVDRZzb')
+    parser.add_argument('lesson', type=Path, nargs='?', default=ROOT / 'datasets/short_sample.tsv')
+    parser.add_argument('--voice1', '--alice', default='Xb7hH8MSUJpSbSDYk0k2')
+    parser.add_argument('--voice2', '--george', default='JBFqnCBsd6RMkjVDRZzb')
     parser.add_argument('--generate', type=int, metavar='MAX_CHARACTERS')
     args = parser.parse_args()
     cache = OUT / 'cache'
     plan = {}
-    for speaker, text in lines(args.lesson.read_text(encoding='utf8')):
-        text = re.sub(r'_+', lambda m: (' ' if m.start() and text[m.start()-1].isalnum() else '')
-                      + 'blank' + (' ' if text[m.end():m.end()+1].isalnum() else ''), text)
-        voice = (args.alice, args.george)[speaker-1]
+    tsv = args.lesson.read_text(encoding='utf8')
+    for speaker, text in lines(tsv):
+        text = narration_text(text)
+        voice = (args.voice1, args.voice2)[speaker - 1]
         digest = hashlib.sha256(json.dumps([MODEL, voice, text]).encode()).hexdigest()
         plan[speaker, text] = voice, cache / (digest + '.json')
     pending = sum(len(t) for (_, t), (_, f) in plan.items() if not f.exists())
@@ -83,6 +109,7 @@ def main():
         return
     if pending > args.generate:
         raise SystemExit('Over budget. No requests sent.')
+    template = lesson_template()
     cache.mkdir(parents=True, exist_ok=True)
     clips = []
     for (speaker, text), (voice, path) in plan.items():
@@ -91,20 +118,13 @@ def main():
             tmp = path.with_suffix('.tmp')
             tmp.write_text(json.dumps(clip))
             tmp.replace(path)
-            print(len(clips)+1, 'saved', flush=True)
+            print(len(clips) + 1, 'saved', flush=True)
         clips.append(dict(speaker=speaker, text=text, **json.loads(path.read_text())))
     pack = OUT / (args.lesson.stem + '.voices.json')
     pack.write_text(json.dumps(clips))
     print(pack)
-    # Escape markup even for teacher-provided text inside the inline script.
-    template = (ROOT / 'index.html').read_text(encoding='utf8')
-    data = json.dumps(clips).replace('<', '\\u003c')
-    lesson = json.dumps(args.lesson.read_text(encoding='utf8')).replace('<', '\\u003c')
-    html = template.replace('id="embeddedPack">[]', 'id="embeddedPack">' + data)
-    html = html.replace("source = localStorage.getItem('factDropTSV') || SAMPLE;",
-                        "source = " + lesson + ";")
     output = OUT / (args.lesson.stem + '.html')
-    output.write_text(html, encoding='utf8')
+    output.write_text(standalone(template, tsv, clips), encoding='utf8')
     print(output)
 
 

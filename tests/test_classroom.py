@@ -5,7 +5,7 @@ class ClassroomTests(BrowserCase):
     def test_caption_space(self):
         self.start(controlled=True)
         self.page.emulate_media(reduced_motion="reduce")
-        for width, height in [(1024, 768), (1280, 720), (1366, 768), (1920, 1080)]:
+        for width, height in [(1024, 768), (1100, 675), (1280, 720), (1366, 768), (1920, 1080)]:
             self.page.set_viewport_size({"width": width, "height": height})
             with self.subTest(size=(width, height)):
                 self.js("""() => {
@@ -16,14 +16,64 @@ class ClassroomTests(BrowserCase):
                             branchSideOrder=[0,1]; selectedClaim=0;
                             for(phase of [...BRANCH_PHASES,'riskChoice']){
                                 if(phase==='riskChoice') paintRisk(); else paintBranch();
+                                updateControls();
                                 const card=$('caption').getBoundingClientRect();
+                                const ranks=$('rankPanel').getBoundingClientRect();
                                 const panel=$('elevationPanel').getBoundingClientRect();
-                                if(!card.width || card.right>panel.left || card.bottom>$('stage').getBoundingClientRect().bottom)
-                                    throw Error([mode,phase,active,card.right,panel.left]);
+                                if(!card.width || card.left-ranks.right<10 || panel.left-card.right<10 ||
+                                    card.bottom>$('stage').getBoundingClientRect().bottom ||
+                                    $('caption').scrollWidth > $('caption').clientWidth)
+                                    throw Error([mode,phase,active,card.left,card.right,panel.left]);
+                                if ($('controls').offsetHeight>60)
+                                    throw Error('Toolbar wrapped in ' + phase);
                             }
                         }
                     }
                 }""")
+
+    def test_settings_pause_and_restore(self):
+        self.start(controlled=True)
+        self.page.click("#play")
+        self.js("step(200)")
+        before = self.js("[phase,elapsed,read.index,carZ]")
+        self.page.click("#settingsOpen")
+        self.assertFalse(self.js("playing"))
+        self.press("ArrowRight")
+        self.press("h")
+        self.js("step(200)")
+        self.assertEqual(self.js("[phase,elapsed,read.index,carZ]"), before)
+        self.assertTrue(self.page.is_visible("#controls"))
+        self.page.click("#settingsDone")
+        self.page.wait_for_function("playing", polling=30)
+        self.press("Space")
+        self.page.click("#settingsOpen")
+        self.page.click("#soundSettings")
+        self.press("Escape")
+        self.page.wait_for_function("!$('settingsEditor').open", polling=30)
+        self.js("step(200)")
+        self.assertFalse(self.js("playing"))
+        self.assertEqual(self.js("[phase,elapsed,read.index,carZ]"), before)
+
+    def test_optional_music_without_effects(self):
+        self.start(controlled=True)
+        self.assertEqual(self.js("[musicEnabled,sfxEnabled]"), [0, 0])
+        self.page.click("#settingsOpen")
+        self.page.click("#soundSettings")
+        self.page.select_option("#musicEnabled", "1")
+        self.page.locator("#musicVolume").press("ArrowRight")
+        self.assertEqual(self.page.inner_text("#musicVolLabel"), "35%")
+        self.page.click("#settingsDone")
+        self.page.click("#play")
+        self.page.wait_for_function("audioCtx?.state==='running'", polling=30)
+        self.js("step()")
+        self.assertEqual(self.js("[musicLevel,musicStep,audioMaster.gain.value]"), [.35, 1, 0])
+        self.js("voice=1;step()")
+        self.assertTrue(self.js("musicLevel > 0 && musicLevel < .35"))
+        self.page.click("#settingsOpen")
+        self.js("step()")
+        self.assertEqual(self.js("musicLevel"), 0)
+        self.page.reload()
+        self.assertEqual(self.js("[musicEnabled,musicVolume,sfxEnabled]"), [1, 35, 0])
 
     def test_hold_and_protected_advance(self):
         self.start(controlled=True)
@@ -112,10 +162,12 @@ class ClassroomTests(BrowserCase):
         self.page.add_init_script("Object.defineProperty(window,'devicePixelRatio',{value:2})")
         self.start(controlled=True)
         self.assertEqual(self.js("cv.width"), 2560)
+        self.page.click("#settingsOpen")
         self.page.select_option("#graphics", "1")
         self.assertEqual(self.js("cv.width"), 1280)
-        self.load("Lesson\nTerm\tDefinition text to read out loud")
         self.page.select_option("#flightTime", "0")
+        self.page.click("#settingsDone")
+        self.load("Lesson\nTerm\tDefinition text to read out loud")
         self.page.click("#play")
         self.js("for(let i=0;i<4;i++) step(250)")
         self.press("Space")

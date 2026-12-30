@@ -36,6 +36,10 @@ Ratings reflect classroom impact at baseline. Effort and regression risk refer t
 
 **High benefit, low risk.** The first pass is in this PR. Keep [the browser tests](../tests/README.md) green. Before a release, try a real local voice, a missing saved voice, offline file opening, Pages hosting, projector zoom at 125% and 150%, and the longest authored questions. Verify that a teacher can pause, review, resume and use fullscreen with the controls hidden. Add end-to-end coverage of full automated cycles, one-pass ties and real voice interruptions where practical.
 
+**Follow-up on B01 and B11.** Ranking, captions and elevation now occupy separate grid columns. The classroom suite includes the 1100×675 projector example in both modes and checks that the toolbar stays on one row. Settings pauses the session and restores the teacher’s previous play state. Optional music follows playback and softens during narration.
+
+The [offline narration workflow](../README.md#optional-elevenlabs-narration) adds local recording packs and standalone lessons. Check new TSV fields against the generator as well as the player. Keep browser speech and timed words available for missing clips. Automated tests use simulated audio for recording events. Verify real recordings, projector audio levels and fullscreen controls on the teaching device before class.
+
 ### 2. Fair competition (I02)
 
 **High benefit, medium effort and risk.** The current documented rule intentionally ends a race without a response turn. If identical teams always choose a supported claim and try Road 2 at the sample 10 m target, the opener wins before the other team plays 60% of the time. With independent repeated attempts the opener wins eventually with probability 1 / (2 − 0.6), about 71.4%. Random starting assignment distributes the advantage. One pass gives equal turns today.

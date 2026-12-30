@@ -12,7 +12,7 @@ For GitHub Pages, place `index.html` in the root of the repository's publishing 
 
 ## Game modes
 
-At launch, choose **Single player** or **Two teams**. Each player can select a different car/road color scheme (blue/green, orange/violet, red/gold or teal/blue). **Game mode ⚙** opens the same menu during a session; selecting a mode starts a new run and clears previous scores and rankings. Cancel keeps the current run.
+At launch, choose **Single player** or **Two teams**. Each player can select a different car/road color scheme (blue/green, orange/violet, red/gold or teal/blue). **Game mode** opens the same menu during a session. Selecting a mode starts a new run and clears previous scores and rankings. Cancel keeps the current run.
 
 In two-team mode, the starting player is randomly selected. Teams alternate after each complete fact, including its investigation, optional elevation challenge, review and ranking animation. They receive different questions within each round. Both elevation totals and the verified ranking stay visible. Cars retain independent road systems and a 2.35-second aerial camera sweep connects their locations (skipped if car motion is off). Both teams use the same teacher-controlled screen and keyboard.
 
@@ -101,6 +101,12 @@ Each road rolls once. Ordinary descents do not reduce your score. The teacher lo
 
 ## Controls
 
+The teacher toolbar keeps playback and lesson actions in view. **Settings** pauses the class activity. **Done** or Escape returns to the same point, leaving the game paused if it was already paused.
+
+- **Playback** groups the reading and thinking timers, term animation, WASTED time, car speed and graphics.
+- **Voices** controls the announcer, reading speed, recordings and browser voices.
+- **Sound** controls background music, effects, the engine and the WASTED overlay. The original music loop is off by default. Turn it on under **Settings → Sound → Background music**. It plays offline, softens during narration and pauses with the game. Music has its own volume and works with effects turned off.
+
 | Control | Function |
 |---|---|
 | Space | Start / pause / resume |
@@ -110,7 +116,7 @@ Each road rolls once. Ordinary descents do not reduce your score. The teacher lo
 | F | Toggle fullscreen |
 | H | Hide/show the controls |
 | Restart | Clear shared ranks, both elevation totals, teacher log and reshuffle |
-| Game mode ⚙ | Choose single player or two teams and colors; applying starts a new run |
+| Game mode | Choose single player or two teams and colors. Applying starts a new run. |
 | WASTED time | 2, 3.5 (default), 5, or 7 seconds of visible loss overlay |
 | Before claims | 10 seconds by default after the scenario narration; 5/15/20/30 seconds, Manual (teacher advances), or Off (original behavior). Separate from the post-test prediction time. |
 | Think time | 8 seconds by default after the test is read; 4/12/20 seconds or Manual (teacher advances) |
@@ -132,3 +138,29 @@ Click a revealed term to review its definition. Click Next or Play to return to 
 - Browser speech synthesis depends on voices installed/available on the device. Online voices may send the text to the browser's speech provider. Local voices or timed silent captions work without an online AI service. Exact word synchronization depends on speech boundary events.
 - This version is designed for teacher-controlled whole-class use, not simultaneous student devices. No student accounts, network multiplayer, or adaptive AI are included. Two-team mode is local, alternating and teacher-controlled.
 - Long captions scroll. Short statements and experiments work best on a classroom display.
+
+## Optional ElevenLabs narration
+
+Open a generated standalone HTML file to play the bundled lesson with recordings. In the standard game, load the matching TSV and choose **Settings → Voices → Load ElevenLabs pack** to import a local `.voices.json` for this session. Announcer must be On. Exact narrator and text matches use recordings and synchronized words. Other lines use browser speech or timed words. Enable **Local voices only** for offline fallback.
+
+### Voice pack format
+
+A `.voices.json` file holds a nonempty array of recordings. The TSV format is unchanged. To match a line, use the narrator number and exact spoken text, including punctuation, with runs of underscores pronounced as “blank”. Each pair must be unique. The game keeps the previous recordings if an import fails validation. If a clip cannot play, that line falls back to the browser or timed words.
+
+| Field | Value |
+|---|---|
+| `speaker` | Narrator number, either `1` or `2` |
+| `text` | Spoken line |
+| `starts` | Nonnegative start times in seconds, in order, one per whitespace-separated word |
+| `audio` | Base64-encoded MP3 without a data URL prefix |
+
+### Generate recordings
+
+Run the private generator with Python 3.10+ from the repository root. Set `ELEVENLABS_API_KEY` through your secret manager. Keep the key out of the HTML, repository and browser.
+
+```sh
+python tools/narrate.py datasets/short_sample.tsv
+python tools/narrate.py datasets/short_sample.tsv --generate 0
+```
+
+The first command estimates uncached characters without making requests. The second builds from cache only. To authorize paid generation, replace zero with your maximum uncached character count for that invocation. Billing depends on your plan. Generation sends the spoken lines to ElevenLabs. Only use lesson text you can share with the service. Defaults are Alice and George using Multilingual v2. Override with `--voice1 ID --voice2 ID`. Both routes and both narrators for the shared conclusion are included. Keep the ignored `narration/cache` directory to reuse paid clips. The generator writes both files under `narration/`. The generated HTML starts with its bundled lesson on every reload. Back up the HTML and JSON separately before changing voices or regenerating the same lesson name.

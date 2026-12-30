@@ -1451,6 +1451,10 @@
     </dialog>
     <dialog id="voiceEditor">
       <h2>Narrator voices</h2>
+      <p>Recorded lines play first. Missing recordings use the browser voices below.</p>
+      <label>Load ElevenLabs pack <input type="file" id="voicePack" accept=".json" /></label>
+      <button id="clearPack">Remove recordings</button>
+      <p id="packStatus" role="status"></p>
       <label>
         <input type="checkbox" id="localOnly" />
         Local voices only. Use timed words if unavailable.
@@ -1539,6 +1543,7 @@
       <p id="logEmpty"></p>
       <button id="logClose" class="primary">Close</button>
     </dialog>
+    <script type="application/json" id="embeddedPack">[]</script>
     <script>
       'use strict';
       const $ = (id) => document.getElementById(id);
@@ -2435,7 +2440,66 @@
       function setWord(w) {
         spokenWord = w || '';
       }
+      // Offline audio is indexed by narrator and normalized speech, independent of road order.
+      let recordings = new Map();
+      let playerAudio = null;
+      function loadRecordings(clips) {
+        const next = new Map();
+        for (const {speaker,text,starts,audio} of clips) {
+          if (![1,2].includes(speaker) || typeof text !== 'string' ||
+              typeof audio !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(audio) ||
+              !Array.isArray(starts) || starts.length !== text.match(/\S+/g)?.length ||
+              !starts.every((t,i)=>Number.isFinite(t) && t>=0 && (!i || t>=starts[i-1])))
+            throw Error('Invalid voice pack');
+          next.set(speaker + ':' + text, {starts,audio});
+        }
+        recordings = next;
+        $('packStatus').textContent = next.size + ' recordings loaded for this session.';
+        $('clearPack').disabled = !next.size;
+      }
+      loadRecordings(JSON.parse($('embeddedPack').textContent));
+      $('clearPack').onclick = () => loadRecordings([]);
+      $('voicePack').onchange = async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        try {
+          loadRecordings(JSON.parse(await file.text()));
+        } catch {
+          $('packStatus').textContent = 'Invalid voice pack. Previous selection retained.';
+        }
+        event.target.value = '';
+      };
+      function playRecording(r, clip) {
+        cancelSpeech();
+        const audio = new Audio('data:audio/mpeg;base64,' + clip.audio);
+        playerAudio = audio;
+        r.mode = 'recorded';
+        r.starts = clip.starts;
+        r.clock = 0;
+        r.lastTime = -1;
+        audio.playbackRate = speechRate / 0.95;
+        if (r.resumeAt || r.index) audio.currentTime = r.resumeAt ?? clip.starts[r.index];
+        const fallback = () => {
+          if (playerAudio !== audio) return;
+          cancelSpeech();
+          r.resumeAt = null;
+          r.mode = 'estimated';
+          startVoice(true);
+        };
+        audio.onerror = fallback;
+        audio.onended = () => {
+          if (playerAudio !== audio) return;
+          playerAudio = null;
+          r.done = true;
+          setWord('');
+        };
+        audio.play().catch(fallback);
+      }
       function cancelSpeech() {
+        if (playerAudio) {
+          playerAudio.pause();
+          playerAudio = null;
+        }
         speechToken++;
         if (synth) {
           try {
@@ -2489,7 +2553,11 @@
           if (playing) startVoice();
         }
       }
-      function startVoice() {
+      function startVoice(skipRecording = false) {
+        if (voice && read && !read.done && !skipRecording) {
+          const clip = recordings.get(read.speaker + ':' + read.text);
+          if (clip) return playRecording(read, clip);
+        }
         if (!read || read.done || !voice || !synth || !window.SpeechSynthesisUtterance) {
           if (read) read.mode = 'estimated';
           if (voice && (!synth || !window.SpeechSynthesisUtterance))
@@ -2564,6 +2632,18 @@
         const r = read;
         if (!r || r.done) return;
         r.clock += dt;
+        if (r.mode === 'recorded') {
+          const time = playerAudio.currentTime;
+          if (time !== r.lastTime) r.clock = 0;
+          r.lastTime = time;
+          if (r.clock > 5) {
+            playerAudio.onerror();
+            return;
+          }
+          while (r.starts[r.index+1] <= time) r.index++;
+          setWord(r.words[r.index].text);
+          return;
+        }
         if (r.mode === 'voice' && !r.started && r.clock > 2.5) {
           cancelSpeech();
           r.mode = 'estimated';
@@ -2603,7 +2683,8 @@
         }
       }
       function pauseReading() {
-        if (read && !read.done && read.mode === 'voice') {
+        if (read && !read.done && ['voice','recorded'].includes(read.mode)) {
+          read.resumeAt = playerAudio?.currentTime;
           cancelSpeech();
           read.mode = 'estimated';
         }
@@ -3575,6 +3656,7 @@
       $('speechRate').onchange = () => {
         speechRate = +$('speechRate').value;
         savePref('SpeechRate', speechRate);
+        if (playerAudio) { playerAudio.playbackRate = speechRate / 0.95; return; }
         if (playing && voice) resumeReading();
       };
       // Teacher tools and lesson storage. Warn without rejecting legacy dialogue.

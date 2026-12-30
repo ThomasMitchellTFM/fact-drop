@@ -132,3 +132,16 @@ Click a revealed term to review its definition. Click Next or Play to return to 
 - Browser speech synthesis depends on voices installed/available on the device. Online voices may send the text to the browser's speech provider. Local voices or timed silent captions work without an online AI service. Exact word synchronization depends on speech boundary events.
 - This version is designed for teacher-controlled whole-class use, not simultaneous student devices. No student accounts, network multiplayer, or adaptive AI are included. Two-team mode is local, alternating and teacher-controlled.
 - Long captions scroll. Short statements and experiments work best on a classroom display.
+
+## Optional ElevenLabs narration
+
+Open a generated standalone HTML file to play the bundled lesson with recordings. In the standard game, load the matching TSV and choose **Voices → Load ElevenLabs pack** to import a local `.voices.json` for this session. Announcer must be On. Exact narrator and text matches use recordings and synchronized words. Other lines use browser speech or timed words. Enable **Local voices only** for offline fallback.
+
+Run the private generator with Python 3.10+ from the repository root. Set `ELEVENLABS_API_KEY` through your secret manager. Keep the key out of the HTML, repository and browser.
+
+```sh
+python tools/narrate.py datasets/short_sample.tsv
+python tools/narrate.py datasets/short_sample.tsv --generate 0
+```
+
+The first command estimates uncached characters without making requests. The second builds from cache only. To authorize paid generation, replace zero with your maximum uncached character count for that invocation. Billing depends on your plan. Defaults are Alice and George using Multilingual v2. Override with `--voice1 ID --voice2 ID`. Both routes and both narrators for the shared conclusion are included. Keep the ignored `narration/cache` directory to reuse paid clips. The generated HTML starts with its bundled lesson on every reload. Back up the HTML and JSON separately before changing voices or regenerating the same lesson name.

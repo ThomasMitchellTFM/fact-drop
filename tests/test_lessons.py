@@ -63,3 +63,23 @@ class LessonTests(BrowserCase):
         self.assertEqual(self.js("spokenWord"), "five")
         self.js("stopRead();beginRead('New text',2);spoken.at(-2).onend()")
         self.assertFalse(self.js("read.done"))
+
+    def test_recorded_words_pause_and_fallback(self):
+        self.start(controlled=True)
+        self.page.add_script_tag(content="""
+            window.Audio = class {
+                currentTime = 0;
+                play() { return Promise.resolve(); }
+                pause() {}
+            };
+        """)
+        self.js("""() => {
+            loadRecordings([{speaker:1,text:'A B',starts:[0,.5],audio:'AAAA'}]);
+            playing=true;voice=1;beginRead('A B',1);
+            playerAudio.currentTime=.6;tickRead(.05);
+        }""")
+        self.assertEqual(self.js('[read.mode,spokenWord]'), ['recorded', 'B'])
+        self.js('pauseReading();resumeReading()')
+        self.assertEqual(self.js('playerAudio.currentTime'), .6)
+        self.js("beginRead('A B',2)")
+        self.assertTrue(self.js("playerAudio===null && read.mode!=='recorded'"))

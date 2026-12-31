@@ -31,6 +31,20 @@ class ClassroomTests(BrowserCase):
                     }
                 }""")
 
+    def test_toolbar_with_wider_system_font(self):
+        self.start(controlled=True)
+        # Some Linux desktops use wider button labels than the cloud browser.
+        self.page.add_style_tag(content="#controls { font-family: 'DejaVu Sans', system-ui }")
+        self.page.click("#play")
+        for width in (1024, 1100, 1280):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 675})
+                self.assertTrue(self.js("""() => {
+                    const buttons = [...$('controls').querySelectorAll('button')];
+                    return buttons.every(b => b.offsetTop === buttons[0].offsetTop)
+                        && $('controls').scrollWidth <= $('controls').clientWidth;
+                }"""))
+
     def test_settings_pause_and_restore(self):
         self.start(controlled=True)
         self.page.click("#play")
@@ -199,4 +213,8 @@ class ClassroomTests(BrowserCase):
             }
             compare();
             afterFact();elapsed=1;compare();
+            // Cover the rounded-up last pixel row even when the toolbar fits.
+            cv.style.height='617.75px';
+            resize();
+            compare();
         }""")

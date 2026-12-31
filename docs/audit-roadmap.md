@@ -38,6 +38,8 @@ Ratings reflect classroom impact at baseline. Effort and regression risk refer t
 
 **Follow-up on B01 and B11.** Ranking, captions and elevation now occupy separate grid columns. The classroom suite includes the 1100×675 projector example in both modes and checks that the toolbar stays on one row. Settings pauses the session and restores the teacher’s previous play state. Optional music follows playback and softens during narration.
 
+**Projector regression after PR #2.** Wider system fonts made the toolbar wrap at 1024, 1100 and 1280 pixels. A fractional stage height could also leave part of the last canvas row from the previous frame. The controls now leave room for wider text and the renderer uses the rounded canvas dimensions. See `test_toolbar_with_wider_system_font` and `test_drawing_matches_uncached_world_and_preserves_state` in [the classroom suite](../tests/test_classroom.py).
+
 The [offline narration workflow](../README.md#optional-elevenlabs-narration) adds local recording packs and standalone lessons. Check new TSV fields against the generator as well as the player. Keep browser speech and timed words available for missing clips. Automated tests use simulated audio for recording events. Verify real recordings, projector audio levels and fullscreen controls on the teaching device before class.
 
 ### 2. Fair competition (I02)

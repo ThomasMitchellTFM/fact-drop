@@ -33,3 +33,9 @@ On Windows, activate with `.venv\Scripts\Activate.ps1` in PowerShell. Linux host
 Use `-p test_game.py` after the discovery options for just one module. Prefer real buttons and keys for user actions. Controlled tests advance the game's frame callback with `step(milliseconds)` in the test browser and can force a roll or complete an utterance. They are deterministic logic checks. Keep a real-clock test for startup and check real voices on classroom hardware.
 
 For a change, reproduce the failure in a small test before fixing it. Keep runtime assets inline so a teacher can still open a single downloaded HTML file. The source was formatted with Prettier 3.6.2 using `--print-width 100 --single-quote --html-whitespace-sensitivity ignore`. Avoid combining repository-wide formatting with logic edits.
+
+## Shared voice cache
+
+The regular suite runs without boto3, AWS credentials or a paid ElevenLabs account. It exercises a fake S3 bucket, session limits, origin checks and a real loopback game in Chromium with simulated provider responses. Keep `tools/voice_cache.py` and `tests/test_voice_cache.py` aligned with the [shared project](https://github.com/ThomasMitchellTFM/classroom-voice-cache).
+
+For an authorized live check, follow the [teacher instructions](../README.md#use-the-shared-voice-cache-in-the-game) with the default zero budget. Use a fresh checkout and a bucket seeded with the short sample. Check for 44 recordings, export the pack and play the opening question. Verify that the standard static game hides the shared controls and can import the same pack.

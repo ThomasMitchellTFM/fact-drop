@@ -1,17 +1,20 @@
 """Prepare local ElevenLabs recordings. No paid requests without an explicit budget."""
 import argparse
-import base64
-import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import urllib.request
-import urllib.error
+import sys
+
+if __package__:
+    from . import voice_cache
+else:
+    import voice_cache
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'narration'
-MODEL = 'eleven_multilingual_v2'
+MODEL = voice_cache.MODEL
+DEFAULT_VOICES = ('Xb7hH8MSUJpSbSDYk0k2', 'JBFqnCBsd6RMkjVDRZzb')
 
 
 def lesson_template():
@@ -63,63 +66,68 @@ def narration_text(text):
 
 
 def record(voice, text):
-    key = os.getenv('ELEVENLABS_API_KEY')
-    if not key:
-        raise SystemExit('Missing ELEVENLABS_API_KEY')
-    if not re.fullmatch('[a-zA-Z0-9_-]+', voice):
+    return voice_cache.record(voice, text, os.getenv('ELEVENLABS_API_KEY'))
+
+
+def lesson_plan(tsv, voices):
+    """Map each distinct synthesis request to the narrator slots that use it."""
+    if not all(re.fullmatch(r'[a-zA-Z0-9_-]+', v) for v in voices):
         raise ValueError('Invalid voice ID')
-    req = urllib.request.Request(
-        f'https://api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps',
-        data=json.dumps(dict(text=text, model_id=MODEL)).encode(),
-        headers={'xi-api-key': key, 'Content-Type': 'application/json'})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as response:
-            result = json.load(response)
-    except urllib.error.HTTPError as error:
-        detail = json.loads(error.read()).get('detail', {})
-        raise SystemExit(f'ElevenLabs HTTP {error.code}: {detail.get("status","unknown")}')
-    alignment = result['alignment']
-    if ''.join(alignment['characters']) != text:
-        raise ValueError('Unexpected alignment text')
-    times = alignment['character_start_times_seconds']
-    audio = result['audio_base64']
-    if not base64.b64decode(audio, validate=True):
-        raise ValueError('Empty audio')
-    return dict(audio=audio, starts=[times[m.start()] for m in re.finditer(r'\S+', text)])
+    plan = {}
+    for speaker, text in lines(tsv):
+        pair = voices[speaker - 1], narration_text(text)
+        speakers = plan.setdefault(pair, [])
+        if speaker not in speakers:
+            speakers.append(speaker)
+    return plan
+
+
+def cached_clips(cache, plan, missing=()):
+    clips = []
+    for (voice, text), speakers in plan.items():
+        if (voice, text) in missing:
+            continue
+        path = voice_cache.local_path(cache, voice, text)
+        clip = json.loads(path.read_bytes())
+        clips.extend(dict(speaker=s, text=text, **clip) for s in speakers)
+    return clips
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('lesson', type=Path, nargs='?', default=ROOT / 'datasets/short_sample.tsv')
-    parser.add_argument('--voice1', '--alice', default='Xb7hH8MSUJpSbSDYk0k2')
-    parser.add_argument('--voice2', '--george', default='JBFqnCBsd6RMkjVDRZzb')
+    parser.add_argument('--voice1', '--alice', default=DEFAULT_VOICES[0])
+    parser.add_argument('--voice2', '--george', default=DEFAULT_VOICES[1])
     parser.add_argument('--generate', type=int, metavar='MAX_CHARACTERS')
+    parser.add_argument('--s3-bucket', help='Private shared voice cache (requires boto3)')
     args = parser.parse_args()
+    shared = voice_cache.connect(args.s3_bucket) if args.s3_bucket is not None else None
     cache = OUT / 'cache'
-    plan = {}
     tsv = args.lesson.read_text(encoding='utf8')
-    for speaker, text in lines(tsv):
-        text = narration_text(text)
-        voice = (args.voice1, args.voice2)[speaker - 1]
-        digest = hashlib.sha256(json.dumps([MODEL, voice, text]).encode()).hexdigest()
-        plan[speaker, text] = voice, cache / (digest + '.json')
-    pending = sum(len(t) for (_, t), (_, f) in plan.items() if not f.exists())
-    print(len(plan), 'clips;', pending, 'uncached characters', flush=True)
+    plan = lesson_plan(tsv, (args.voice1, args.voice2))
+    requests = list(plan)
+    if shared:
+        missing = shared.missing(cache, requests, dry=args.generate is None)
+    else:
+        missing = [(v, t) for v, t in requests if not voice_cache.local_path(cache, v, t).exists()]
+    pending = sum(len(t) for _, t in missing)
+    print(sum(map(len, plan.values())), 'clips;', pending, 'uncached characters', flush=True)
     if args.generate is None:
         return
     if pending > args.generate:
-        raise SystemExit('Over budget. No requests sent.')
+        raise SystemExit('Over budget. No ElevenLabs requests sent.')
     template = lesson_template()
     cache.mkdir(parents=True, exist_ok=True)
-    clips = []
-    for (speaker, text), (voice, path) in plan.items():
-        if not path.exists():
+    if shared and missing and not os.getenv('ELEVENLABS_API_KEY'):
+        raise SystemExit('Missing ELEVENLABS_API_KEY')
+    for index, (voice, text) in enumerate(missing, 1):
+        if shared:
+            shared.resolve(cache, voice, text, generate=lambda: record(voice, text))
+        else:
             clip = record(voice, text)
-            tmp = path.with_suffix('.tmp')
-            tmp.write_text(json.dumps(clip))
-            tmp.replace(path)
-            print(len(clips) + 1, 'saved', flush=True)
-        clips.append(dict(speaker=speaker, text=text, **json.loads(path.read_text())))
+            voice_cache.save(voice_cache.local_path(cache, voice, text), json.dumps(clip).encode())
+        print(index, 'saved', flush=True)
+    clips = cached_clips(cache, plan)
     pack = OUT / (args.lesson.stem + '.voices.json')
     pack.write_text(json.dumps(clips))
     print(pack)
@@ -129,4 +137,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (OSError, ValueError, KeyError) as error:
+        sys.exit(f'Could not create narration. {error}')

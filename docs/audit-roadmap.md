@@ -42,6 +42,8 @@ Ratings reflect classroom impact at baseline. Effort and regression risk refer t
 
 The [offline narration workflow](../README.md#optional-elevenlabs-narration) adds local recording packs and standalone lessons. Check new TSV fields against the generator as well as the player. Keep browser speech and timed words available for missing clips. Automated tests use simulated audio for recording events. Verify real recordings, projector audio levels and fullscreen controls on the teaching device before class.
 
+Both games can now [share timed recordings through a private S3 bucket](voice-cache.md). Keep the v1 storage contract and its tests aligned with Knowledge Run. Classroom playback remains offline.
+
 ### 2. Fair competition (I02)
 
 **High benefit, medium effort and risk.** The current documented rule intentionally ends a race without a response turn. If identical teams always choose a supported claim and try Road 2 at the sample 10 m target, the opener wins before the other team plays 60% of the time. With independent repeated attempts the opener wins eventually with probability 1 / (2 − 0.6), about 71.4%. Random starting assignment distributes the advantage. One pass gives equal turns today.

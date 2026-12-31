@@ -143,6 +143,19 @@ Click a revealed term to review its definition. Click Next or Play to return to 
 
 Open a generated standalone HTML file to play the bundled lesson with recordings. In the standard game, load the matching TSV and choose **Settings → Voices → Load ElevenLabs pack** to import a local `.voices.json` for this session. Announcer must be On. Exact narrator and text matches use recordings and synchronized words. Other lines use browser speech or timed words. Enable **Local voices only** for offline fallback.
 
+### Use the shared voice cache in the game
+
+The optional teacher server connects Fact Drop to the same private S3 cache as Knowledge Run. It runs only on the teacher computer. The game continues to work on its own without Python, AWS or ElevenLabs access.
+
+1. Follow the [AWS setup guide](docs/voice-cache.md) to install boto3, sign in to AWS and set `VOICE_BUCKET` and `AWS_DEFAULT_REGION`.
+2. From the Fact Drop checkout, run `python tools/voice_server.py`. No ElevenLabs key is needed for cached audio.
+3. Open [Fact Drop on this computer](http://127.0.0.1:8766/), choose a game mode and load your lesson. Select **Settings → Voices → Sync recordings**. This uploads matching local clips missing from S3 and downloads available recordings for both routes. Only sync lessons you may share with the bucket's authorized users.
+4. Turn **Announcer** on and choose **Done** to play. Missing lines use browser speech or timed captions. Use **Save voice pack** to keep the recordings for offline use with the same TSV. Stop the server with Ctrl+C.
+
+To enable **Generate missing**, set `ELEVENLABS_API_KEY` privately and restart with `python tools/voice_server.py --max-characters 500`, replacing 500 with your approved session limit. Sync first. When all missing text fits the remaining budget, the game offers generation and shows the character count before confirmation. Closing Settings stops further requests after the current line. Sync again to recover completed recordings. Defaults are Alice and George. For custom voices pass `--voice1 ID --voice2 ID` when starting the server.
+
+The S3 controls appear only on the local server. GitHub Pages and standalone files use saved packs. The [shared cache project](https://github.com/ThomasMitchellTFM/classroom-voice-cache) maintains the implementation included in this checkout.
+
 ### Voice pack format
 
 A `.voices.json` file holds a nonempty array of recordings. The TSV format is unchanged. To match a line, use the narrator number and exact spoken text, including punctuation, with runs of underscores pronounced as “blank”. Each pair must be unique. The game keeps the previous recordings if an import fails validation. If a clip cannot play, that line falls back to the browser or timed words.

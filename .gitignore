@@ -2,3 +2,8 @@ __pycache__/
 .venv/
 
 /narration/
+
+.env
+.env.*
+.aws/
+*.voices.json

@@ -85,6 +85,7 @@ class LessonTests(BrowserCase):
         self.start(controlled=True)
         self.page.click("#settingsOpen")
         self.page.click("#voiceSettings")
+        self.assertFalse(self.page.is_visible("#sharedVoices"))
         self.page.select_option("#voice", "1")
         clip = dict(speaker=1, text="A B", starts=[0, .5], audio="AAAA")
 

@@ -45,3 +45,28 @@ class NarrationTests(unittest.TestCase):
             pack = json.loads(lesson.with_suffix(".voices.json").read_text())
             self.assertEqual([c["text"] for c in pack], ["B", "A", "C"])
             self.assertIn(json.dumps(pack), lesson.with_suffix(".html").read_text(encoding="utf8"))
+
+    @patch("builtins.print")
+    @patch.object(narrate, "record")
+    def test_s3_budget_deduplicates_voice_and_restores_cold(self, record, _print):
+        from test_voice_cache import S3, ServiceError
+        shared = narrate.voice_cache.Cache(S3(), "test", (ServiceError,))
+        record.return_value = {"audio": "SUQzLXRlc3Q=", "starts": [0]}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(narrate.voice_cache, "connect", return_value=shared), \
+                patch.dict("os.environ", {"ELEVENLABS_API_KEY": "fake"}):
+            lesson = Path(tmp) / "lesson.tsv"
+            lesson.write_text("Title\nA\tB\tB")
+            args = ["narrate.py", str(lesson), "--voice1", "same", "--voice2", "same", "--s3-bucket", "test"]
+
+            def build(folder, budget):
+                with patch.object(narrate, "OUT", Path(tmp) / folder), \
+                        patch("sys.argv", args + ["--generate", str(budget)]):
+                    narrate.main()
+
+            with self.assertRaisesRegex(SystemExit, "Over budget"):
+                build("one", 1)
+            record.assert_not_called()
+            build("one", 2)
+            build("two", 0)
+            self.assertEqual(record.call_count, 2)
+            self.assertEqual(len(json.loads((Path(tmp) / "two/lesson.voices.json").read_bytes())), 3)

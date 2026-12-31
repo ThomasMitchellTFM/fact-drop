@@ -368,9 +368,9 @@
         z-index: 2;
       }
       #controls button {
-        font-size: clamp(13px, 1.25vw, 16px);
+        font-size: clamp(12px, 1.2vw, 16px);
         line-height: 1.35;
-        padding: 8px clamp(7px, 0.9vw, 15px);
+        padding: 8px clamp(5px, 0.55vw, 12px);
       }
       #play {
         min-width: 7em;
@@ -3994,10 +3994,11 @@
         const r = cv.getBoundingClientRect();
         dpr = Math.min(devicePixelRatio || 1, Number(graphics.value));
         lastDraw = '';
-        W = r.width;
-        H = r.height;
-        cv.width = Math.max(1, Math.round(W * dpr));
-        cv.height = Math.max(1, Math.round(H * dpr));
+        cv.width = Math.max(1, Math.round(r.width * dpr));
+        cv.height = Math.max(1, Math.round(r.height * dpr));
+        // Paint every backing pixel even when the toolbar leaves a fractional CSS height.
+        W = cv.width / dpr;
+        H = cv.height / dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       new ResizeObserver(resize).observe(cv);
